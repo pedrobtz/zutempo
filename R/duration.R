@@ -28,8 +28,8 @@
 #' `complete.cases()` fails, and growing a data frame by assigning past its
 #' last row (`df[n + 1, ] <- ...`) or assigning one duration into a cell
 #' (`df[i, "d"] <- ...`) is an error. Use `df[!is.na(df$d), ]`, `rbind()`
-#' and `df$d[i] <- ...` instead; tibbles and the vctrs-based tools handle
-#' a duration column as one vector.
+#' and `df$d[i] <- ...` instead. Data frames made by `tibble::tibble()`,
+#' and the tools built on `vctrs`, handle a duration column as one vector.
 #' @examples
 #' duration("P1Y2M3DT4H5M6.789S")
 #' duration(hours = 25)

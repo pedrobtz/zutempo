@@ -7,7 +7,7 @@ Authors@R: c(
            comment = "Test262 tests translated into tests/testthat/test262/, see inst/COPYRIGHTS")
   )
 Description: An implementation of the 'Temporal' date and time API of
-    'ECMAScript', the language standard ECMA-262 behind 'JavaScript', in
+    ECMAScript, the language standard ECMA-262 behind 'JavaScript', in
     'R', with a native 'C' core: Instant, ZonedDateTime, PlainDateTime,
     PlainDate, PlainTime, PlainYearMonth, PlainMonthDay, Duration and Now,
     in the ISO 8601 calendar, with the time zones of the Internet Assigned

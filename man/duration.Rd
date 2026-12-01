@@ -58,8 +58,8 @@ reach it everywhere. \code{na.omit()} keeps rows with a missing duration,
 \code{complete.cases()} fails, and growing a data frame by assigning past its
 last row (\code{df[n + 1, ] <- ...}) or assigning one duration into a cell
 (\code{df[i, "d"] <- ...}) is an error. Use \code{df[!is.na(df$d), ]}, \code{rbind()}
-and \code{df$d[i] <- ...} instead; tibbles and the vctrs-based tools handle
-a duration column as one vector.
+and \code{df$d[i] <- ...} instead. Data frames made by \code{tibble::tibble()},
+and the tools built on \code{vctrs}, handle a duration column as one vector.
 }
 
 \section{Members}{
