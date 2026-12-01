@@ -776,3 +776,43 @@ test_that("GMT, Etc/GMT, Greenwich and the other UTC names equal UTC (#160)", {
   expect_false(temporal_equals(u, temporal_with_time_zone(u, "Etc/GMT+1")))
   expect_false(temporal_equals(u, temporal_with_time_zone(u, "Europe/London")))
 })
+
+test_that("a fold is found when an offset lasts less than a day (#161)", {
+  # UTC, then +03:00 from 00:00Z to 06:00Z, then UTC again. Local 07:00 is
+  # 04:00Z under +03:00 and 07:00Z under +00:00. The offsets a day either
+  # side and at the local time are all +00:00, so a search that probes only
+  # those misses the +03:00 candidate.
+  t0 <- as.numeric(as.POSIXct("2001-09-09 00:00:00", tz = "UTC"))
+  dir <- file.path(withr::local_tempdir(), "zoneinfo")
+  dir.create(file.path(dir, "Test"), recursive = TRUE)
+  writeBin(
+    tzif_v1_transitions(
+      times = t0 + c(0, 6 * 3600),
+      idx = c(1L, 0L),
+      utoffs = c(0, 3 * 3600)
+    ),
+    file.path(dir, "Test", "Short")
+  )
+  with_tzdir(dir, {
+    s <- "2001-09-09T07:00[Test/Short]"
+    expect_identical(
+      format(zoned_date_time(s, disambiguation = "earlier")),
+      "2001-09-09T07:00:00+03:00[Test/Short]"
+    )
+    expect_identical(
+      format(zoned_date_time(s, disambiguation = "compatible")),
+      "2001-09-09T07:00:00+03:00[Test/Short]"
+    )
+    expect_identical(
+      format(zoned_date_time(s, disambiguation = "later")),
+      "2001-09-09T07:00:00+00:00[Test/Short]"
+    )
+    expect_error(
+      zoned_date_time(s, disambiguation = "reject"),
+      class = "zutempo_range_error"
+    )
+    # The instant at 04:00Z formats as 07:00+03:00 and reads back.
+    z <- temporal_to_zoned_date_time_iso(instant("2001-09-09T04:00Z"), "Test/Short")
+    expect_identical(zoned_date_time(format(z)), z)
+  })
+})

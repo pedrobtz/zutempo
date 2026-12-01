@@ -532,49 +532,46 @@ bool ztp_tz_previous_transition(const ztp_tz_data *d, int64_t t, int64_t limit, 
 int ztp_tz_possible_epoch_ns(const ztp_tz_data *d, int32_t day, int64_t ns_of_day,
                              zuf_i128 out[2])
 {
-    /* The offsets in force a day either side of the local time (and at the
-       local time itself) are the only ones that can apply; each gives a
-       candidate that stands when the zone's offset at that instant is the
-       offset assumed. */
+    /* An offset is below a day in magnitude, so every instant whose local
+       time this can be lies within a day either side of it read as UTC.
+       Each offset in force in that window gives a candidate, which stands
+       when the zone's offset at that instant is the offset assumed. The
+       window's offsets are found by walking its transitions: probing a
+       few points missed an offset that lasted less than a day (#161).
+       More than two candidates (a zone that folds twice in a day) keep
+       the earliest and the latest, which is what disambiguation reads. */
+    enum { MAX_OFFSETS = 64 };
     zuf_i128 local = ztp_epoch_ns_of(day, ns_of_day);
     int64_t local_s = (int64_t)day * 86400 + ns_of_day / ZTP_NS_PER_SECOND;
-    int32_t probes[3];
-    int n_probes = 0, n_out = 0;
+    int64_t lo_s = local_s - 86400, hi_s = local_s + 86400, t;
+    int32_t offsets[MAX_OFFSETS];
+    int n_offsets = 0, n_found = 0;
+    zuf_i128 first = local, last = local;
 
-    probes[n_probes++] = ztp_tz_utoff_at(d, local_s - 86400, NULL, NULL);
-    {
-        int32_t o = ztp_tz_utoff_at(d, local_s, NULL, NULL);
+    offsets[n_offsets++] = ztp_tz_utoff_at(d, lo_s, NULL, NULL);
+    t = lo_s;
+    while (n_offsets < MAX_OFFSETS && ztp_tz_next_transition(d, t, hi_s, &t)) {
+        int32_t o = ztp_tz_utoff_at(d, t, NULL, NULL);
         bool seen = false;
-        for (int i = 0; i < n_probes; i++) if (probes[i] == o) seen = true;
-        if (!seen) probes[n_probes++] = o;
+        for (int i = 0; i < n_offsets; i++) if (offsets[i] == o) seen = true;
+        if (!seen) offsets[n_offsets++] = o;
     }
-    {
-        int32_t o = ztp_tz_utoff_at(d, local_s + 86400, NULL, NULL);
-        bool seen = false;
-        for (int i = 0; i < n_probes; i++) if (probes[i] == o) seen = true;
-        if (!seen) probes[n_probes++] = o;
-    }
-    for (int i = 0; i < n_probes; i++) {
-        zuf_i128 candidate = zuf_i128_sub_wrap(local, zuf_i128_mul_i64_i64(probes[i], ZTP_NS_PER_SECOND));
+    for (int i = 0; i < n_offsets; i++) {
+        zuf_i128 candidate = zuf_i128_sub_wrap(local, zuf_i128_mul_i64_i64(offsets[i], ZTP_NS_PER_SECOND));
         zuf_i128 q;
         int64_t r, cand_s;
         zuf_i128_divmod_floor_i64(candidate, ZTP_NS_PER_SECOND, &q, &r);
         zuf_i128_to_i64(q, &cand_s);
-        if (ztp_tz_utoff_at(d, cand_s, NULL, NULL) == probes[i] && n_out < 2) {
-            bool dup = false;
-            for (int k = 0; k < n_out; k++) if (zuf_i128_cmp(out[k], candidate) == 0) dup = true;
-            if (!dup) out[n_out++] = candidate;
-        }
+        if (ztp_tz_utoff_at(d, cand_s, NULL, NULL) != offsets[i]) continue;
+        if (n_found == 0 || zuf_i128_cmp(candidate, first) < 0) first = candidate;
+        if (n_found == 0 || zuf_i128_cmp(candidate, last) > 0) last = candidate;
+        n_found++;
     }
-    /* The probes come in time order, so an ordinary overlap gives the
-       candidates in order too. Three changes of offset within about a day
-       can give them reversed, as the crafted zone of test-tz.R does. */
-    if (n_out == 2 && zuf_i128_cmp(out[0], out[1]) > 0) {
-        zuf_i128 t = out[0];
-        out[0] = out[1];
-        out[1] = t;
-    }
-    return n_out;
+    if (n_found == 0) return 0;
+    out[0] = first;
+    if (zuf_i128_cmp(first, last) == 0) return 1;
+    out[1] = last;
+    return 2;
 }
 
 /* GetAvailableNamedTimeZoneIdentifier's primary: the link's target, then
