@@ -42,8 +42,14 @@ of conformance tests. zutempo brings Temporal to R.
 
 ## Installation
 
-zutempo is not on CRAN yet. You can install the development version from
-GitHub:
+Install the released version from CRAN:
+
+``` r
+
+install.packages("zutempo")
+```
+
+Or the development version from GitHub:
 
 ``` r
 

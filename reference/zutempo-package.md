@@ -1,15 +1,15 @@
-# zutempo: Dates, Times and Durations Following 'JavaScript' Temporal
+# zutempo: Dates, Times and Durations from the 'JavaScript' 'Temporal' API
 
-An implementation of the Temporal date and time model of 'ECMAScript',
-the language standard 'ECMA-262' behind 'JavaScript', in 'R', with a
-native 'C' core: 'Instant', 'ZonedDateTime', 'PlainDateTime',
-'PlainDate', 'PlainTime', 'PlainYearMonth', 'PlainMonthDay', 'Duration'
-and 'Now', in the ISO 8601 calendar, with the time zones of the Internet
-Assigned Numbers Authority (IANA) read from the same database that base
-'R' uses. Values are stored exactly in 'R' vectors, arithmetic is done
-over the specification's full ranges with exact 128-bit intermediates,
-and strings follow the Internet Extended Date/Time Format of RFC 9557,
-with annotations. Every result is meant to match the result of the same
+An implementation of the 'Temporal' date and time API of 'ECMAScript',
+the language standard ECMA-262 behind 'JavaScript', in 'R', with a
+native 'C' core: Instant, ZonedDateTime, PlainDateTime, PlainDate,
+PlainTime, PlainYearMonth, PlainMonthDay, Duration and Now, in the ISO
+8601 calendar, with the time zones of the Internet Assigned Numbers
+Authority (IANA) read from the same database that base 'R' uses. Values
+are stored exactly in 'R' vectors, arithmetic is done over the
+specification's full ranges with exact 128-bit intermediates, and
+strings follow the Internet Extended Date/Time Format of RFC 9557, with
+annotations. Every result is meant to match the result of the same
 operation in a browser or in 'Node.js'.
 
 ## Scope

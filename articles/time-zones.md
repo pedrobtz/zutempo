@@ -172,8 +172,8 @@ lookup is case-insensitive:
 ``` r
 
 zutempo_info()
-#> zutempo 0.0.0.9000
-#>   zufast 0.1.0, 128-bit arithmetic: __int128
+#> zutempo 0.1.0
+#>   zufast 0.1.1, 128-bit arithmetic: __int128
 #>   specification: tc39/proposal-temporal@e8cc03fc970a (2026-07-27)
 #>   test262: tc39/test262@d53ebc8b1931 (2026-10-13)
 #>   tzdata pin: 2026d; link table: 2026d

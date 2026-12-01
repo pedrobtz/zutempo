@@ -13,14 +13,14 @@
 Source:
 [`DESCRIPTION`](https://github.com/pedrobtz/zutempo/blob/main/DESCRIPTION)
 
-Baltazar P (2026). *zutempo: Dates, Times and Durations Following
-'JavaScript' Temporal*. R package version 0.0.0.9000,
+Baltazar P (2026). *zutempo: Dates, Times and Durations from the
+'JavaScript' 'Temporal' API*. R package version 0.1.0,
 <https://pedrobtz.github.io/zutempo/>.
 
     @Manual{,
-      title = {zutempo: Dates, Times and Durations Following 'JavaScript' Temporal},
+      title = {zutempo: Dates, Times and Durations from the 'JavaScript' 'Temporal' API},
       author = {Pedro Baltazar},
       year = {2026},
-      note = {R package version 0.0.0.9000},
+      note = {R package version 0.1.0},
       url = {https://pedrobtz.github.io/zutempo/},
     }
