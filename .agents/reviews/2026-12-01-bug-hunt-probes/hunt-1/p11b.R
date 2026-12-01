@@ -1,0 +1,5 @@
+.libPaths(c("/private/tmp/claude-501/-Users-pbtz-src-github-com-pedrobtz-zutempo/f1f2217e-667e-4755-acc3-210338471e72/scratchpad/hunt/lib", .libPaths()))
+library(zutempo)
+r <- function(e) tryCatch(print(e), error=function(c) cat("ERR", class(c)[1], conditionMessage(c), "\n"))
+r(months(1)); r(months(as.Date("2026-03-07"))); r(months(as.difftime(1, units="days"))); r(months("a")); r(months(Sys.time()))
+r(base::months(1))

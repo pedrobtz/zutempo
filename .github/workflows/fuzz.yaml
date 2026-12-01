@@ -41,6 +41,10 @@ jobs:
       cflags: -g -O1 -fno-omit-frame-pointer -I.github-packages/zufast/inst/include
       profile: auto
       max-total-time: 1800
+      # The share of all the engine's lines the corpus reaches: 14.8%, with 91.4% of src/ztp_tz.c
+      # on the full run of 2026-12-01 (cd67f10). A little under it, so a
+      # harness or corpus change that stops reaching code goes red.
+      reach-floor: 13
 
   fuzz-rfc9557:
     # Decided without a runner (ci.md, Labels); the gate inside repeats it.
@@ -63,6 +67,10 @@ jobs:
       cflags: -g -O1 -fno-omit-frame-pointer -I.github-packages/zufast/inst/include
       profile: auto
       max-total-time: 1800
+      # The share of all the engine's lines the corpus reaches: 23.3%, with 100% of src/ztp_parse.c
+      # on the full run of 2026-12-01 (cd67f10). A little under it, so a
+      # harness or corpus change that stops reaching code goes red.
+      reach-floor: 21
 
   fuzz-duration:
     # Decided without a runner (ci.md, Labels); the gate inside repeats it.
@@ -85,6 +93,10 @@ jobs:
       cflags: -g -O1 -fno-omit-frame-pointer -I.github-packages/zufast/inst/include
       profile: auto
       max-total-time: 1800
+      # The share of all the engine's lines the corpus reaches: 13.6%, with 63.5% of src/ztp_duration.c
+      # on the full run of 2026-12-01 (cd67f10). A little under it, so a
+      # harness or corpus change that stops reaching code goes red.
+      reach-floor: 12
 
   # A red run on main otherwise notifies nobody: one issue per distinct
   # finding, labelled fuzz, with the report and the input. A finding's issue

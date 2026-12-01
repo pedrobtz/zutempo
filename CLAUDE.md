@@ -378,6 +378,12 @@ This package calls:
   `gh-pages` because `main` takes no direct pushes.
 - `pkgdown.yaml`: the site, deploying to `gh-pages` with `force: false` so
   it does not overwrite the badge.
+- `assurance.yaml`: r-actions' `assurance.yml` with `ungated-jobs: fail`.
+  It holds `.agents/assurance.md` to the shared standard (every required
+  check backed by a workflow, every gap an issue labelled `assurance`) and
+  fails on a job of the package's own that a documentation-only pull
+  request would run. Update the file when a change adds a boundary, a
+  limit or a long-lived object.
 - `cran-release.yaml`: pinned to a commit; see Releasing to CRAN.
   `branches: [main]` is added to r-actions' example so the pull request
   that carries `CRAN-SUBMISSION` does not release before it merges.
