@@ -296,16 +296,23 @@ static ztp_status ztp_compute_nudge_window(ztp_ctx *ctx, size_t index, int sign,
         weeks_end = (int64_t)weeks_start + (int64_t)d->days;
         ztp_calendar_date_until(weeks_start, (int32_t)weeks_end, ZTP_UNIT_WEEK, &until);
         weeks = ztp_round_double_trunc(d->weeks + until.weeks, increment);
-        w->r1 = weeks;
-        w->r2 = weeks + increment * sign;
+        /* The pinned text shifts only years and months; see days below. */
+        w->r1 = additional_shift ? weeks + increment * sign : weeks;
+        w->r2 = w->r1 + increment * sign;
         w->start_dur = (ztp_date_duration){d->years, d->months, w->r1, 0};
         w->end_dur = (ztp_date_duration){d->years, d->months, w->r2, 0};
         break;
     }
     default: {
         double days = ztp_round_double_trunc(d->days, increment);
-        w->r1 = days;
-        w->r2 = days + increment * sign;
+        /* The pinned text shifts only years and months, and asserts that
+           the destination then lies inside the window. A zoned difference
+           that ends in a repeated hour breaks that for days and weeks
+           (#165): from 2021-11-06T01:45 New York, PT24H30M ends past the
+           first day's window. The reference engines shift days and weeks
+           too, as here (roadmap, stage 4). */
+        w->r1 = additional_shift ? days + increment * sign : days;
+        w->r2 = w->r1 + increment * sign;
         w->start_dur = (ztp_date_duration){d->years, d->months, d->weeks, w->r1};
         w->end_dur = (ztp_date_duration){d->years, d->months, d->weeks, w->r2};
         break;
@@ -366,15 +373,26 @@ static ztp_status ztp_nudge_to_calendar_unit(ztp_ctx *ctx, size_t index, int sig
     /* |dest - start| and |end - dest|: progress is d1 / (d1 + d2). */
     d1 = ztp_i128_abs(zuf_i128_sub_wrap(dest_ns, w.start_ns));
     d2 = ztp_i128_abs(zuf_i128_sub_wrap(w.end_ns, dest_ns));
-    /* total = r1 + progress * increment * sign, as the exact fraction
-       (r1 * (d1 + d2) + d1 * increment * sign) / (d1 + d2) rounded once. */
+    /* total = r1 + progress * increment * sign with progress = (dest -
+       start) / (end - start), as the exact fraction
+       (r1 * width + (dest - start) * increment * sign) / width rounded
+       once, width = end - start. d1 + d2 equals |width| only when dest is
+       inside the window; in a fold it may not be, and the total then went
+       down as the duration went up (#165). */
     {
-        zuf_i128 width = zuf_i128_add_wrap(d1, d2), r1, num;
+        zuf_i128 width = zuf_i128_sub_wrap(w.end_ns, w.start_ns);
+        zuf_i128 num1 = zuf_i128_sub_wrap(dest_ns, w.start_ns), r1, num;
         if ((width.low == 0 && width.high == 0) || !ztp_i128_from_double(w.r1, &r1)) {
             res->total = w.r1;
         } else {
+            /* A negative width (sign -1): negate both terms of the
+               fraction so the divisor is positive. */
+            if (zuf_i128_cmp(width, zuf_i128_from_i64(0)) < 0) {
+                width = zuf_i128_sub_wrap(zuf_i128_from_i64(0), width);
+                num1 = zuf_i128_sub_wrap(zuf_i128_from_i64(0), num1);
+            }
             num = zuf_i128_add_wrap(zuf_i128_mul_wrap(r1, width),
-                                    zuf_i128_mul_wrap(d1, zuf_i128_from_i64(increment * sign)));
+                                    zuf_i128_mul_wrap(num1, zuf_i128_from_i64(increment * sign)));
             res->total = ztp_ratio_to_double(num, zuf_u128_from_i128(width));
         }
     }

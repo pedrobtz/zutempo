@@ -368,6 +368,14 @@ zone, and the five plain types gain `add`, `subtract`, `since` and
   rounded to months would start a year early). The engine skips the first
   and adds the start duration in the second; the same text is on
   `tc39/proposal-temporal` main on 2026-10-15. Worth an upstream issue.
+- (2026-12-01, #165) A third: `ComputeNudgeWindow` applies
+  `additionalShift` to years and months only, and `NudgeToCalendarUnit`
+  then asserts that the destination lies inside the window. A zoned
+  difference that ends in a repeated hour breaks the assertion for days
+  and weeks (from 2021-11-06T01:45 New York, `PT24H30M` ends past the first
+  day's window). The engine shifts days and weeks too, as temporal-polyfill
+  does, and computes the total over `end - start`; it then gives 1.02 days
+  and `P1D` there, as the polyfill does.
 - `sign` is a base R generic, so `sign(x)` on a `duration()` dispatches
   through the `Math` group method rather than through an export named
   `sign`; `abs(x)` works the same way, next to `temporal_abs()`.

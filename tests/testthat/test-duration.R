@@ -375,3 +375,38 @@ test_that("unique() and duplicated() on durations agree with == (#153)", {
   skip_if_not_installed("vctrs")
   expect_identical(unique(e), vctrs::vec_unique(e))
 })
+
+test_that("temporal_total() relative to a fold is the specification's fraction (#165)", {
+  skip_without_tzdb()
+  # 2021-11-07 repeats 01:00-02:00 in New York. NudgeToCalendarUnit's
+  # total is r1 + (dest - start) / (end - start) * increment: the width was
+  # |dest - start| + |end - dest|, which is end - start only when dest is
+  # inside the window.
+  r <- zoned_date_time("2021-11-06T01:45[America/New_York]")
+  total <- function(s) temporal_total(duration(s), "day", relative_to = r)
+  # temporal-polyfill 1.0.6 gives 1.02 for PT24H30M.
+  expect_identical(total("PT24H30M"), 1.02)
+  totals <- vapply(
+    c("PT24H", "PT24H15M", "PT24H30M", "PT24H45M", "PT25H", "PT26H"),
+    total,
+    numeric(1)
+  )
+  expect_true(all(diff(totals) > 0))
+  # Rounding the same difference to days: dest lies past the window
+  # [0 days, 1 day], and the window moves to [1 day, 2 days] as it does
+  # for years and months. temporal-polyfill gives P1D for both modes.
+  e <- temporal_add(r, duration("PT24H30M"))
+  for (mode in c("floor", "trunc")) {
+    expect_identical(
+      temporal_until(
+        r,
+        e,
+        largest_unit = "day",
+        smallest_unit = "day",
+        rounding_mode = mode
+      ),
+      duration(days = 1),
+      label = mode
+    )
+  }
+})
