@@ -874,13 +874,23 @@ test_that("until and since of equal zoned instants are PT0S before rounding (#16
   mx <- zoned_date_time("+275760-09-13T00:00[UTC]")
   zero <- duration()
   expect_identical(
-    temporal_until(z, z, largest_unit = "year", smallest_unit = "year",
-      rounding_increment = 1e6),
+    temporal_until(
+      z,
+      z,
+      largest_unit = "year",
+      smallest_unit = "year",
+      rounding_increment = 1e6
+    ),
     zero
   )
   expect_identical(
-    temporal_until(z, z, largest_unit = "day", smallest_unit = "day",
-      rounding_increment = 2e8),
+    temporal_until(
+      z,
+      z,
+      largest_unit = "day",
+      smallest_unit = "day",
+      rounding_increment = 2e8
+    ),
     zero
   )
   expect_identical(
@@ -893,8 +903,11 @@ test_that("until and since of equal zoned instants are PT0S before rounding (#16
   )
   # Equal instants in different zones still need the same zone for days.
   expect_error(
-    temporal_until(z, temporal_with_time_zone(z, "Europe/Paris"),
-      largest_unit = "day"),
+    temporal_until(
+      z,
+      temporal_with_time_zone(z, "Europe/Paris"),
+      largest_unit = "day"
+    ),
     class = "zutempo_range_error"
   )
 })

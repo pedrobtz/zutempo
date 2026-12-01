@@ -756,9 +756,24 @@ test_that("GMT, Etc/GMT, Greenwich and the other UTC names equal UTC (#160)", {
   # Etc/GMT and GMT to UTC, so every link to them equals UTC too.
   u <- zoned_date_time("2026-01-01T00:00[UTC]")
   names <- c(
-    "UTC", "Etc/UTC", "Etc/GMT", "GMT", "Greenwich", "Etc/Greenwich",
-    "GMT0", "GMT+0", "GMT-0", "Etc/GMT0", "Etc/GMT+0", "Etc/GMT-0",
-    "Etc/UCT", "UCT", "Etc/Universal", "Universal", "Etc/Zulu", "Zulu"
+    "UTC",
+    "Etc/UTC",
+    "Etc/GMT",
+    "GMT",
+    "Greenwich",
+    "Etc/Greenwich",
+    "GMT0",
+    "GMT+0",
+    "GMT-0",
+    "Etc/GMT0",
+    "Etc/GMT+0",
+    "Etc/GMT-0",
+    "Etc/UCT",
+    "UCT",
+    "Etc/Universal",
+    "Universal",
+    "Etc/Zulu",
+    "Zulu"
   )
   for (name in names) {
     z <- temporal_with_time_zone(u, name)
@@ -812,7 +827,10 @@ test_that("a fold is found when an offset lasts less than a day (#161)", {
       class = "zutempo_range_error"
     )
     # The instant at 04:00Z formats as 07:00+03:00 and reads back.
-    z <- temporal_to_zoned_date_time_iso(instant("2001-09-09T04:00Z"), "Test/Short")
+    z <- temporal_to_zoned_date_time_iso(
+      instant("2001-09-09T04:00Z"),
+      "Test/Short"
+    )
     expect_identical(zoned_date_time(format(z)), z)
   })
 })
@@ -884,7 +902,10 @@ test_that("database trouble raises classed errors that name the zone (#164)", {
   dir <- file.path(withr::local_tempdir(), "zoneinfo")
   dir.create(file.path(dir, "Europe"), recursive = TRUE)
   file.copy(file.path(src, "Europe", "Lisbon"), file.path(dir, "Europe"))
-  file.copy(file.path(src, "Europe", "Lisbon"), file.path(dir, "Europe", "Gone"))
+  file.copy(
+    file.path(src, "Europe", "Lisbon"),
+    file.path(dir, "Europe", "Gone")
+  )
   with_tzdir(dir, {
     # The index is built, then the file goes.
     expect_identical(
@@ -898,7 +919,10 @@ test_that("database trouble raises classed errors that name the zone (#164)", {
     )
     writeBin(as.raw(1:10), file.path(dir, "Europe", "Gone"))
     expect_error(
-      zoned_date_time(c("2026-01-01T00:00[UTC]", "2026-01-01T00:00[Europe/Gone]")),
+      zoned_date_time(c(
+        "2026-01-01T00:00[UTC]",
+        "2026-01-01T00:00[Europe/Gone]"
+      )),
       "Europe/Gone",
       class = "zutempo_tz_error"
     )
@@ -920,7 +944,9 @@ test_that("a 47-byte identifier works on every path; 48 bytes is too long (#136)
   dir <- file.path(withr::local_tempdir(), "zoneinfo")
   dir.create(file.path(dir, "L"), recursive = TRUE)
   ids <- vapply(46:48, function(n) paste0("L/", strrep("a", n - 2)), "")
-  for (id in ids) file.copy(src, file.path(dir, id))
+  for (id in ids) {
+    file.copy(src, file.path(dir, id))
+  }
   with_tzdir(dir, {
     for (id in ids[1:2]) {
       s <- sprintf("2026-01-01T00:00[%s]", id)

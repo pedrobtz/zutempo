@@ -33,7 +33,9 @@ ztp_tz_find <- function() {
   opt <- getOption("zutempo.tzdir")
   # A directory that does not exist falls through to the next candidate
   # (design 8.1); a value that is not one string is a mistake (#164).
-  if (!is.null(opt) && !(is.character(opt) && length(opt) == 1L && !is.na(opt))) {
+  if (
+    !is.null(opt) && !(is.character(opt) && length(opt) == 1L && !is.na(opt))
+  ) {
     stop_zutempo(
       "the option `zutempo.tzdir` must be a single string or NULL",
       kind = "type",

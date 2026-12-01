@@ -36,7 +36,10 @@ ztp_date_time_field <- function(x, field) {
 }
 
 ztp_month_code <- function(month) {
-  ifelse(is.na(month), NA_character_, sprintf("M%02d", month))
+  out <- rep(NA_character_, length(month))
+  ok <- !is.na(month)
+  out[ok] <- sprintf("M%02d", as.integer(month[ok]))
+  out
 }
 
 # MathematicalInLeapYear, MathematicalDaysInYear and ISODaysInMonth over
@@ -46,7 +49,10 @@ ztp_in_leap_year <- function(year) {
 }
 
 ztp_days_in_year <- function(year) {
-  ifelse(ztp_in_leap_year(year), 366L, 365L)
+  out <- rep(NA_integer_, length(year))
+  ok <- !is.na(year)
+  out[ok] <- ifelse(ztp_in_leap_year(year[ok]), 366L, 365L)
+  out
 }
 
 ztp_days_in_month <- function(year, month) {

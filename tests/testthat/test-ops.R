@@ -122,5 +122,8 @@ test_that("diff(), mean() and median() are refused, not run on the storage (#157
     expect_error(mean(x), class = "zutempo_type_error", label = label)
     expect_error(stats::median(x), class = "zutempo_type_error", label = label)
   }
-  expect_error(diff(plain_date(c("2026-01-01", "2026-02-02"))), "temporal_since")
+  expect_error(
+    diff(plain_date(c("2026-01-01", "2026-02-02"))),
+    "temporal_since"
+  )
 })

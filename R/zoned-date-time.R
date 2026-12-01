@@ -905,6 +905,17 @@ ztp_zdt_assign <- function(x, i, value) {
   ztp_zoned_build(z, ids)
 }
 
+# Element names would not survive `[` or c(), which rebuild the vector
+# from its instants and zones (#169), so they are refused as a duration's
+# are.
+#' @export
+`names<-.zutempo_zoned_date_time` <- function(x, value) {
+  if (!is.null(value)) {
+    stop_zutempo("a zoned_date_time() cannot have names", kind = "type")
+  }
+  x
+}
+
 #' @export
 `[<-.zutempo_zoned_date_time` <- function(x, i, value) {
   ztp_zdt_assign(x, i, value)

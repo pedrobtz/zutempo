@@ -196,7 +196,11 @@ test_that("an NA month or month_code beside the other gives NA (#158)", {
     plain_date(c("2026-03-07", NA))
   )
   expect_identical(
-    temporal_with(plain_date("2026-01-07"), month = 3, month_code = NA_character_),
+    temporal_with(
+      plain_date("2026-01-07"),
+      month = 3,
+      month_code = NA_character_
+    ),
     plain_date(NA)
   )
   expect_identical(

@@ -158,6 +158,15 @@ ztp_partial_fields <- function(fields, allowed) {
   if (length(fields) == 0L) {
     stop_zutempo("at least one field to replace is required", kind = "type")
   }
+  # A NULL field is neither a value nor an absent field; each type read
+  # it differently (#169).
+  null <- vapply(fields, is.null, logical(1L))
+  if (any(null)) {
+    stop_zutempo(
+      sprintf("`%s` must not be NULL", names(fields)[which(null)[1L]]),
+      kind = "type"
+    )
+  }
   if (is.null(nms) || any(!nzchar(nms))) {
     stop_zutempo("fields to replace must be named", kind = "type")
   }
@@ -219,6 +228,8 @@ ztp_assign <- function(x, i, value) {
   if (is.null(value)) {
     stop_zutempo("cannot assign NULL", kind = "type")
   }
+  # A changed vector is no longer the value zutempo_parse() returned (#169).
+  attr(x, "parse_errors") <- NULL
   data <- unclass(x)
   # A bare missing value of any atomic type (NA, NA_real_, NA_character_,
   # ...) is a missing element. It is written as the class's own NA: copying

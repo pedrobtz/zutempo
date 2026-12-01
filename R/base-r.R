@@ -29,8 +29,10 @@
 #' * `zoned_date_time()` to `POSIXlt`: the fields in each element's own
 #'   zone, with its offset in `gmtoff`; the seconds lose precision as
 #'   above. The `tzone` is chosen as for `POSIXct`, so a vector mixing
-#'   zones gets `"UTC"` with fields that are not in UTC. Such a `POSIXlt`
-#'   does not round-trip: base R reads the fields in its `tzone`, so
+#'   zones, or a fixed offset that is not a whole hour (`+05:30`, and
+#'   `-13:00` or `+15:00`, which have no `Etc/GMT` zone), gets `"UTC"`
+#'   with fields that are not in UTC. Such a `POSIXlt` does not
+#'   round-trip: base R reads the fields in its `tzone`, so
 #'   `as.POSIXct()` of it can move each element by its offset. Convert with
 #'   `as.POSIXct()` instead, or give `tz` to put every element in one
 #'   zone.
