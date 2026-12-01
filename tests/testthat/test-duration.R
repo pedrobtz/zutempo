@@ -359,3 +359,19 @@ test_that("vctrs orders durations by their length, not field by field (#152)", {
     class = "zutempo_range_error"
   )
 })
+
+test_that("unique() and duplicated() on durations agree with == (#153)", {
+  e <- c(
+    duration(seconds = 1, milliseconds = 500),
+    duration(seconds = 1, microseconds = 500000),
+    duration(seconds = 1, milliseconds = 500),
+    duration(NA)
+  )
+  expect_identical(e == e[1], c(TRUE, FALSE, TRUE, NA))
+  expect_identical(duplicated(e), c(FALSE, FALSE, TRUE, FALSE))
+  expect_identical(length(unique(e)), 3L)
+  expect_identical(anyDuplicated(e), 3L)
+  expect_identical(match(e, e), c(1L, 2L, 1L, 4L))
+  skip_if_not_installed("vctrs")
+  expect_identical(unique(e), vctrs::vec_unique(e))
+})

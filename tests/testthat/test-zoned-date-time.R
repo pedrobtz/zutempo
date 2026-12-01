@@ -816,3 +816,25 @@ test_that("an ill-formed zone identifier is reported as one", {
     temporal_with_time_zone(z, "2026-13-01")
   })
 })
+
+test_that("unique() and duplicated() agree on zoned values (#153)", {
+  x <- zoned_date_time(c(
+    "2026-03-07T12:00[Asia/Calcutta]",
+    "2026-03-07T12:00[Asia/Kolkata]",
+    "2026-03-07T06:30[UTC]",
+    "2026-03-07T12:00[Asia/Kolkata]",
+    NA,
+    NA
+  ))
+  # One key: the instant and the identifier as written, as vctrs uses.
+  expect_identical(duplicated(x), c(FALSE, FALSE, FALSE, TRUE, FALSE, TRUE))
+  expect_identical(unique(x), x[!duplicated(x)])
+  expect_identical(anyDuplicated(x), 4L)
+  expect_identical(anyDuplicated(x[1:3]), 0L)
+  expect_identical(match(x, x), c(1L, 2L, 3L, 2L, 5L, 5L))
+  expect_identical(x %in% x[2], c(FALSE, TRUE, FALSE, TRUE, FALSE, FALSE))
+  df <- data.frame(z = x[1:3], k = 1:3)
+  expect_identical(nrow(unique(df)), 3L)
+  skip_if_not_installed("vctrs")
+  expect_identical(unique(x), vctrs::vec_unique(x))
+})

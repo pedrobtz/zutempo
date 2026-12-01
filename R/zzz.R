@@ -17,6 +17,22 @@
       )
     }
   }
+  # match() and %in% read mtfrm() where base R has it: the same key as
+  # unique() and duplicated() (#153).
+  if (exists("mtfrm", envir = baseenv(), inherits = FALSE)) {
+    registerS3method(
+      "mtfrm",
+      "zutempo_zoned_date_time",
+      ztp_zdt_key,
+      envir = baseenv()
+    )
+    registerS3method(
+      "mtfrm",
+      "zutempo_duration",
+      ztp_duration_key,
+      envir = baseenv()
+    )
+  }
   invisible()
 }
 

@@ -665,11 +665,23 @@ c.zutempo_duration <- function(...) {
 rep.zutempo_duration <- function(x, ...) {
   new_duration(lapply(unclass(x), rep, ...))
 }
+# The ten fields, exactly: the key of `==`, which compares field by field
+# (PT1S with 500 milliseconds is not PT1S with 500000 microseconds).
+ztp_duration_key <- function(x, ...) {
+  data <- unclass(x)
+  key <- do.call(paste, lapply(data, function(f) sprintf("%a", f)))
+  key[is.na(data[[1L]])] <- NA_character_
+  key
+}
 #' @export
 unique.zutempo_duration <- function(x, ...) x[!duplicated(x)]
 #' @export
-duplicated.zutempo_duration <- function(x, ...) {
-  duplicated(temporal_to_string(x), ...)
+duplicated.zutempo_duration <- function(x, incomparables = FALSE, ...) {
+  duplicated(ztp_duration_key(x), incomparables = incomparables, ...)
+}
+#' @export
+anyDuplicated.zutempo_duration <- function(x, incomparables = FALSE, ...) {
+  anyDuplicated(ztp_duration_key(x), incomparables = incomparables, ...)
 }
 #' @export
 is.na.zutempo_duration <- function(x) is.na(unclass(x)[[1L]])

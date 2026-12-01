@@ -912,10 +912,36 @@ rep.zutempo_zoned_date_time <- function(x, ...) {
   x[idx]
 }
 
+# One key for unique(), duplicated(), anyDuplicated() and match(): the
+# instant, exactly, and the identifier as written, as vctrs's proxy has
+# them. Links such as Asia/Calcutta and Asia/Kolkata are two keys here;
+# temporal_equals() is the comparison that follows TimeZoneEquals.
+ztp_zdt_key <- function(x, ...) {
+  instant <- ztp_zdt_instant(x)
+  key <- paste(
+    sprintf("%a", Re(instant)),
+    sprintf("%a", Im(instant)),
+    ztp_zdt_ids(x)
+  )
+  key[is.na(instant)] <- NA_character_
+  key
+}
+
 #' @export
-unique.zutempo_zoned_date_time <- function(x, ...) {
-  key <- paste(format(ztp_zdt_instant(x), digits = 17), ztp_zdt_ids(x))
-  x[!duplicated(key)]
+unique.zutempo_zoned_date_time <- function(x, ...) x[!duplicated(x)]
+
+#' @export
+duplicated.zutempo_zoned_date_time <- function(x, incomparables = FALSE, ...) {
+  duplicated(ztp_zdt_key(x), incomparables = incomparables, ...)
+}
+
+#' @export
+anyDuplicated.zutempo_zoned_date_time <- function(
+  x,
+  incomparables = FALSE,
+  ...
+) {
+  anyDuplicated(ztp_zdt_key(x), incomparables = incomparables, ...)
 }
 
 #' @export
