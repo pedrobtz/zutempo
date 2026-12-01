@@ -857,6 +857,13 @@ SEXP ztp_r_plain_year_month_add(SEXP ym, SEXP dur, SEXP overflow)
                      "only years and months can be added to a PlainYearMonth");
             ztp_r_raise(&ctx);
         }
+        /* CalendarDateFromFields of the first of the month: -271821-04-01
+           is before the earliest date, whatever is added to it (#166). */
+        if (!ztp_iso_date_within_limits(ztp_r_year_month_first_day(year, month))) {
+            ztp_fail(&ctx, ZTP_ERR_RANGE, idx,
+                     "the first day of the month is outside the range of a PlainDate");
+            ztp_r_raise(&ctx);
+        }
         if (ztp_calendar_date_add(&ctx, idx, ztp_r_year_month_first_day(year, month), &internal.date,
                                   ov, &added) != ZTP_OK)
             ztp_r_raise(&ctx);
