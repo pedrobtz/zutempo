@@ -140,7 +140,7 @@ One row per limit the package enforces. "Straddled by" is the test of
 | Rounding increment dividing its unit | count | tests/testthat/test-instant.R; test262 `valid-increments`, `invalid-increments` |
 | `fractional_second_digits`, 0 to 9 | digits | tests/testthat/test-strings.R, tests/testthat/test-conditions.R; test262 `fractionalseconddigits-*` |
 | Fraction digits in strings, at most 9 | digits | tests/testthat/test-duration.R; nine-digit strings in the oracle and test262 |
-| Zone identifier length, 47 bytes | bytes | gap #136 |
+| Zone identifier length, 47 bytes | bytes | tests/testthat/test-tz.R: 46 and 47 bytes accepted and 48 refused, through a string annotation, `temporal_with_time_zone()` and the `time_zone` argument |
 | Input echoed in messages, 40 bytes cut at a character boundary | bytes | tests/testthat/test-boundary.R |
 | TZif header counts (`typecnt` 1 to 256, `timecnt` up to 2^20, `charcnt` and `leapcnt` up to 2^16), abbreviation index, offsets below 86,400 s | count, index, seconds | gap #148 |
 | POSIX TZ rule fields (abbreviation up to 23 characters, `Jn` 1 to 365, `n` 0 to 365, `M` month, week and weekday, time up to 167 h) | characters, field value | gap #149 |
