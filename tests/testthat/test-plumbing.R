@@ -222,3 +222,36 @@ test_that("an accessor does not fall back to its own generic", {
     class = "zutempo_type_error"
   )
 })
+
+test_that("assigning a typed NA keeps the class's storage (#154)", {
+  values <- list(
+    plain_date = plain_date(c("2026-03-07", "2026-03-08")),
+    plain_time = plain_time(c("12:00", "13:00")),
+    plain_date_time = plain_date_time(c("2026-03-07T12:00", "2026-03-08T13:00")),
+    plain_year_month = plain_year_month(c("2026-03", "2026-04")),
+    plain_month_day = plain_month_day(c("03-07", "03-08")),
+    instant = instant(c("2026-03-07T12:00Z", "2026-03-08T13:00Z"))
+  )
+  nas <- list(NA, NA_integer_, NA_real_, NA_character_, NA_complex_)
+  for (name in names(values)) {
+    x <- values[[name]]
+    for (na in nas) {
+      y <- x
+      y[1] <- na
+      expect_identical(typeof(unclass(y)), typeof(unclass(x)), label = name)
+      expect_identical(is.na(y), c(TRUE, FALSE), label = name)
+      expect_identical(y[2], x[2], label = name)
+      z <- x
+      z[[2]] <- na
+      expect_identical(is.na(z), c(FALSE, TRUE), label = name)
+      expect_identical(typeof(unclass(z)), typeof(unclass(x)), label = name)
+    }
+    expect_error(
+      {
+        y <- x
+        y[1] <- list(NA)
+      },
+      class = "zutempo_type_error"
+    )
+  }
+})

@@ -219,10 +219,20 @@ ztp_assign <- function(x, i, value) {
   if (is.null(value)) {
     stop_zutempo("cannot assign NULL", kind = "type")
   }
-  if (!all(is.na(value)) || ztp_is_atomic_class(value)) {
-    ztp_check_same_class(x, value, "the replacement value")
-  }
   data <- unclass(x)
+  # A bare missing value of any atomic type (NA, NA_real_, NA_character_,
+  # ...) is a missing element. It is written as the class's own NA: copying
+  # its type would turn the whole vector into doubles or strings (#154).
+  if (
+    is.atomic(value) &&
+      !is.object(value) &&
+      length(value) > 0L &&
+      all(is.na(value))
+  ) {
+    data[i] <- NA
+    return(ztp_restore(data, x))
+  }
+  ztp_check_same_class(x, value, "the replacement value")
   data[i] <- unclass(value)
   ztp_restore(data, x)
 }
