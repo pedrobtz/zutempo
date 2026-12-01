@@ -1,0 +1,8 @@
+# permanent DST after 2020
+Rule	P	2000	2019	-	Mar	lastSun	2:00	1:00	D
+Rule	P	2000	2019	-	Oct	lastSun	2:00	0	S
+Rule	P	2020	only	-	Mar	lastSun	2:00	1:00	D
+Zone	Test/Perm	-5:00	P	E%sT
+Zone	Test/Perm2	-5:00	-	EST	2020 Mar 8 2:00
+			-5:00	1:00	EDT
+Zone	Test/Perm3	-5:00	1:00	EDT

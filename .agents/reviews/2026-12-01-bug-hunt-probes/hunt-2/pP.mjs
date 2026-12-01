@@ -1,0 +1,3 @@
+import { Temporal } from '/private/tmp/claude-501/-Users-pbtz-src-github-com-pedrobtz-zutempo/f1f2217e-667e-4755-acc3-210338471e72/scratchpad/hunt/oracle/node_modules/temporal-polyfill/index.js';
+const u = Temporal.Instant.fromEpochMilliseconds(0).toZonedDateTimeISO('UTC');
+for (const z of ['Etc/UTC', 'Etc/GMT', 'GMT', 'Etc/Greenwich', 'GMT0', 'Etc/GMT+0', 'Greenwich', 'Zulu', 'UCT', 'Etc/UCT', 'Universal', 'Etc/Universal', '+00:00', 'Etc/GMT-0', 'Etc/GMT0', 'GMT+0', 'GMT-0']) { try { console.log(z, u.equals(Temporal.Instant.fromEpochMilliseconds(0).toZonedDateTimeISO(z)), Temporal.Instant.fromEpochMilliseconds(0).toZonedDateTimeISO(z).timeZoneId) } catch (e) { console.log(z, 'ERR', e.message) } }

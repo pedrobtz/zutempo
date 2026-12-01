@@ -1,0 +1,8 @@
+source("common.R"); options(zutempo.tzdir = normalizePath("dbT")); zutempo_tz_reset()
+e <- function(expr) tryCatch(format(expr), error = function(e) paste("ERR", class(e)[1], conditionMessage(e)))
+i <- instant("2001-09-09T04:00:00Z"); z <- temporal_to_zoned_date_time_iso(i, "Test/Short"); cat("instant 04:00Z in zone:", format(z), "\n")
+cat("round trip of that string:", e(zoned_date_time(format(z))), "\n")
+for (d in c("compatible", "earlier", "later", "reject")) cat(sprintf("2001-09-09T07:00[Test/Short] %-10s -> %s\n", d, e(zoned_date_time("2001-09-09T07:00[Test/Short]", disambiguation = d))))
+cat("expected: earlier/compatible 2001-09-09T07:00:00+03:00 (04:00Z), later +00:00 (07:00Z), reject an error\n")
+cat("with(hour = 7) on 04:00Z value:", e(temporal_with(z, hour = 7)), "\n")
+cat("zdt 05:30Z + PT0S via plain round trip:", e(temporal_to_zoned_date_time(temporal_to_plain_date_time(temporal_to_zoned_date_time_iso(instant("2001-09-09T05:30:00Z"), "Test/Short")), "Test/Short")), " (instant was 05:30Z = 08:30+03:00)\n")
