@@ -47,11 +47,6 @@ jobs:
     uses: pedrobtz/r-actions/.github/workflows/rchk.yml@v1
     with:
       fail-on-findings: true
-      # The rchk image ignores `Remotes:`, so the sibling that zutempo
-      # `LinkingTo`s is installed from GitHub. Drop this once zufast 0.1.1
-      # is on CRAN (roadmap, open question 1).
-      github-packages: |
-        pedrobtz/zufast
 
   analyzers:
     uses: pedrobtz/r-actions/.github/workflows/analyzers.yml@v1

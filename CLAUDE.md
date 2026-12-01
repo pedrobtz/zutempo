@@ -73,15 +73,12 @@ parent issue shows a progress bar such as "6 of 14".
 
 ## Versioning
 
-The package develops at `0.0.0.9000` and targets `0.1.0` for its first CRAN
-release. Set `Version: 0.1.0` and the matching `NEWS.md` heading when the
-package enters `Pre-flight`. Bump to `0.1.0.9000` only after CRAN accepts it,
-never before.
+The package is at `0.1.0`, its first CRAN release, and is in `Pre-flight`.
+Bump to `0.1.0.9000` only after CRAN accepts it, never before.
 
-`zutempo` depends on `zufast` through `LinkingTo` and develops against its
-default branch (`Remotes: pedrobtz/zufast`) until `zufast` 0.1.1 is on CRAN;
-`zutempo` is not submitted before then (roadmap, open question 1). Nothing
-depends on `zutempo` yet. The C table for other packages (design §7) comes
+`zutempo` depends on `zufast (>= 0.1.1)` through `LinkingTo`, installed from
+CRAN; there is no `Remotes:` field. The fuzz jobs compile against zufast's
+headers at its `0.1.1` tag. Nothing depends on `zutempo` yet. The C table for other packages (design §7) comes
 after 0.1.0.
 
 ## Commands
@@ -99,8 +96,8 @@ air format .                                     # format R sources
 ```
 
 The default loop is `document()`, `test()`, `check()`. Before the first
-`load_all()`, install the development `zufast`:
-`Rscript -e 'pak::pak("pedrobtz/zufast")'`.
+`load_all()`, install `zufast` from CRAN:
+`Rscript -e 'install.packages("zufast")'`.
 
 Occasional:
 
@@ -338,8 +335,7 @@ This package calls:
   `src/Makevars` adds to `PKG_CFLAGS`; `test-info.R` asserts that the flag
   reached the engine.
 - `native-checks.yml`: `sanitizers.yml` (UBSan and ASan), `lto.yml`,
-  `rchk.yml` (with `github-packages: pedrobtz/zufast`, since the rchk
-  image ignores `Remotes:`), `analyzers.yml` and `cran-special.yml` in full
+  `rchk.yml`, `analyzers.yml` and `cran-special.yml` in full
   on every run, two or three minutes each; `valgrind.yml` (about eleven
   minutes) only with `full-ci`; `gctorture.yml` at step 1000 over the
   sampled oracle, and at step 20 (about an hour) with `full-ci` or the

@@ -984,6 +984,9 @@ knows base R finds the way in.
    2026-10-10, is not yet on CRAN, and 0.1.1 can follow no sooner than six
    weeks after acceptance. Stages 0 to 12 build against the default branch
    meanwhile.
+   Resolved 2026-12-01: `zufast` 0.1.1 is on CRAN. Stage 13 sets
+   `LinkingTo: zufast (>= 0.1.1)`, removes `Remotes:` and the rchk job's
+   `github-packages`, and pins the fuzz jobs' headers to the `0.1.1` tag.
 2. **Does `zuint` exist in time for stage 10?** The design makes
    `epoch_nanoseconds()` return `zuint::int128` when `zuint` is installed
    (§6.9, D10), but no `pedrobtz/zuint` repository exists on 2026-10-15 and

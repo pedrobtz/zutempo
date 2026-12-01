@@ -25,7 +25,7 @@ jobs:
         src/init.c
         src/ztp_r_*.c
       seed-corpus: tests/testthat/tzdata/slim
-      github-packages: pedrobtz/zufast
+      github-packages: pedrobtz/zufast@0.1.1
       cflags: -g -O1 -fno-omit-frame-pointer -I.github-packages/zufast/inst/include
       max-total-time: ${{ (github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'full-ci')) && 1800 || 120 }}
 
@@ -39,7 +39,7 @@ jobs:
         src/ztp_r_*.c
       # From tools/fuzz/seeds.mjs: the oracle's strings and test262's.
       seed-corpus: tools/fuzz/corpus/rfc9557
-      github-packages: pedrobtz/zufast
+      github-packages: pedrobtz/zufast@0.1.1
       cflags: -g -O1 -fno-omit-frame-pointer -I.github-packages/zufast/inst/include
       max-total-time: ${{ (github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'full-ci')) && 1800 || 120 }}
 
@@ -53,6 +53,6 @@ jobs:
         src/ztp_r_*.c
       # From tools/fuzz/seeds.mjs: the oracle's strings and test262's.
       seed-corpus: tools/fuzz/corpus/duration
-      github-packages: pedrobtz/zufast
+      github-packages: pedrobtz/zufast@0.1.1
       cflags: -g -O1 -fno-omit-frame-pointer -I.github-packages/zufast/inst/include
       max-total-time: ${{ (github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'full-ci')) && 1800 || 120 }}
