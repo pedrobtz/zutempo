@@ -987,3 +987,29 @@ test_that("a 47-byte identifier works on every path; 48 bytes is too long (#136)
     )
   })
 })
+
+test_that("a footer after a transition near 2^63 s finds nothing (#174)", {
+  # The fuzzer's input: a last transition near 2^63 s, then a footer rule
+  # with DST. Searching the rule from that transition overflowed the
+  # seconds; there is nothing within Temporal's range after it.
+  hex <- paste0(
+    "545a696632000000000000000000000000000000000000000000000000000000",
+    "00000000000000010000000100000000000000545a6966320000000000000000",
+    "00000000000000000000000000000000000000000000020000000300000010ff",
+    "ffffffa10000f97fffffffffffff000000000000000000000000000000000000",
+    "020000000300000010ffffffffa1f27d8435000a3c2b303534353e2d353a3970",
+    "0a"
+  )
+  bytes <- as.raw(strtoi(
+    substring(hex, seq(1, nchar(hex), 2), seq(2, nchar(hex), 2)),
+    16L
+  ))
+  dir <- file.path(withr::local_tempdir(), "zoneinfo")
+  dir.create(file.path(dir, "F"), recursive = TRUE)
+  writeBin(bytes, file.path(dir, "F", "Far"))
+  with_tzdir(dir, {
+    z <- zoned_date_time("2026-01-01T00:00[F/Far]")
+    expect_true(is.na(temporal_get_time_zone_transition(z, "next")))
+    expect_true(is.na(temporal_get_time_zone_transition(z, "previous")))
+  })
+})

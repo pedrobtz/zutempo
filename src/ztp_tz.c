@@ -532,6 +532,9 @@ static bool ztp_tz_rule_next(const ztp_tz_posix *p, int64_t t, int64_t limit, in
     int n;
 
     if (!p->has_dst || p->std_off == p->dst_off) return false;
+    /* t may be a file's last transition, anywhere in int64_t; nothing
+       after limit is wanted, and below it t + std_off cannot overflow. */
+    if (t >= limit) return false;
     year = ztp_tz_year_of(t + p->std_off);
     n = ztp_tz_rule_events(p, year - 1, year + ZTP_TZ_EVENT_YEARS - 2, ev);
     for (int i = 0; i < n; i++) {
@@ -551,6 +554,8 @@ static bool ztp_tz_rule_previous(const ztp_tz_posix *p, int64_t t, int64_t limit
     int n;
 
     if (!p->has_dst || p->std_off == p->dst_off) return false;
+    /* The same bound as ztp_tz_rule_next(), from below. */
+    if (t <= -limit) return false;
     year = ztp_tz_year_of(t + p->std_off);
     n = ztp_tz_rule_events(p, year - ZTP_TZ_EVENT_YEARS + 2, year + 1, ev);
     for (int i = n - 1; i >= 0; i--) {
