@@ -84,15 +84,33 @@ zoned_date_time <- function(
   dis <- ztp_disambiguation_code(disambiguation)
   off <- ztp_offset_option_code(offset)
   ov <- ztp_overflow_code(overflow)
+  given <- ztp_given_fields(
+    match.call(),
+    c(
+      "month",
+      "day",
+      "hour",
+      "minute",
+      "second",
+      "millisecond",
+      "microsecond",
+      "nanosecond",
+      "month_code",
+      "offset_string"
+    )
+  )
   if (missing(year)) {
     stop_zutempo("`year` is required", kind = "type")
   }
   if (inherits(year, "zutempo_zoned_date_time")) {
-    ztp_check_no_fields(month, day, month_code)
+    ztp_refuse_fields(
+      c(given, if (!is.null(time_zone)) "time_zone"),
+      "year"
+    )
     return(year)
   }
   if (inherits(year, "POSIXt")) {
-    ztp_check_no_fields(month, day, month_code)
+    ztp_refuse_fields(given, "year")
     return(ztp_zoned_from_posix(year, time_zone))
   }
   if (
@@ -104,7 +122,7 @@ zoned_date_time <- function(
     return(zoned_date_time(rep(NA_character_, length(year))))
   }
   if (is.character(year)) {
-    ztp_check_no_fields(month, day, month_code)
+    ztp_refuse_fields(given, "year")
     if (!is.null(time_zone)) {
       stop_zutempo(
         paste(

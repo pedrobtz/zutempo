@@ -43,13 +43,30 @@ duration <- function(
   ...
 ) {
   ztp_check_dots_empty(...)
+  given <- ztp_given_fields(
+    match.call(),
+    c(
+      "months",
+      "weeks",
+      "days",
+      "hours",
+      "minutes",
+      "seconds",
+      "milliseconds",
+      "microseconds",
+      "nanoseconds"
+    )
+  )
   if (inherits(years, "zutempo_duration")) {
+    ztp_refuse_fields(given, "years")
     return(years)
   }
   if (is.character(years)) {
+    ztp_refuse_fields(given, "years")
     return(new_duration(.Call(C_ztp_r_duration_parse, years)))
   }
   if (inherits(years, "difftime")) {
+    ztp_refuse_fields(given, "years")
     parts <- ztp_difftime_parts(years)
     return(duration(
       seconds = parts[["seconds"]],
@@ -789,7 +806,8 @@ Ops.zutempo_duration <- function(e1, e2) {
     cmp <- sign(sa - sb)
     tie <- !is.na(cmp) & cmp == 0
     cmp[tie] <- sign(
-      rep_len(ka[["nanoseconds"]], n)[tie] - rep_len(kb[["nanoseconds"]], n)[tie]
+      rep_len(ka[["nanoseconds"]], n)[tie] -
+        rep_len(kb[["nanoseconds"]], n)[tie]
     )
     return(get(.Generic)(cmp, 0))
   }

@@ -97,6 +97,28 @@ plain_date <- function(
   ))
 }
 
+# The field arguments a call supplied, by name: the time fields default to
+# 0, so supplied cannot be told from NULL (#155).
+ztp_given_fields <- function(call, fields) {
+  intersect(names(as.list(call))[-1L], fields)
+}
+
+# An error naming the field arguments a constructor would otherwise ignore
+# beside a value that is not a number.
+ztp_refuse_fields <- function(given, first) {
+  if (length(given) > 0L) {
+    stop_zutempo(
+      sprintf(
+        "%s %s only when `%s` is a number",
+        paste0("`", given, "`", collapse = ", "),
+        if (length(given) == 1L) "applies" else "apply",
+        first
+      ),
+      kind = "type"
+    )
+  }
+}
+
 ztp_check_no_fields <- function(month, day, month_code) {
   if (!is.null(month) || !is.null(day) || !is.null(month_code)) {
     stop_zutempo(

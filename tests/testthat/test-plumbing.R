@@ -255,3 +255,38 @@ test_that("assigning a typed NA keeps the class's storage (#154)", {
     )
   }
 })
+
+test_that("constructors refuse fields beside a value they would ignore (#155)", {
+  e <- "zutempo_type_error"
+  expect_error(duration("P1D", days = 5), class = e)
+  expect_error(duration(duration("P1D"), 5), class = e)
+  expect_error(duration(as.difftime(1, units = "secs"), months = 1), class = e)
+  expect_error(plain_time("12:00", minute = 30), class = e)
+  expect_error(plain_time(plain_time("12:00"), 1), class = e)
+  expect_error(plain_date_time("2026-03-07T12:00", hour = 5), class = e)
+  expect_error(plain_date_time(as.Date("2026-03-07"), hour = 5), class = e)
+  expect_error(plain_date_time(plain_date("2026-03-07"), nanosecond = 5), class = e)
+  ct <- as.POSIXct("2026-03-07 12:00", tz = "UTC")
+  expect_error(plain_date_time(ct, hour = 1), class = e)
+  expect_error(zoned_date_time(ct, hour = 5), class = e)
+  expect_error(zoned_date_time(ct, offset_string = "+01:00"), class = e)
+  expect_error(zoned_date_time("2026-03-07T12:00[UTC]", hour = 5), class = e)
+  expect_error(
+    zoned_date_time("2026-03-07T12:00[UTC]", offset_string = "+05:00"),
+    class = e
+  )
+  z <- zoned_date_time("2026-03-07T12:00[UTC]")
+  expect_error(zoned_date_time(z, time_zone = "Asia/Tokyo"), class = e)
+  expect_error(zoned_date_time(z, minute = 1), class = e)
+  # Options and the arguments the value uses are still accepted.
+  expect_identical(duration("P1D"), duration(days = 1))
+  expect_identical(
+    zoned_date_time(ct, time_zone = "Asia/Tokyo"),
+    temporal_with_time_zone(zoned_date_time(ct), "Asia/Tokyo")
+  )
+  expect_identical(plain_time("12:00", overflow = "reject"), plain_time(12))
+  expect_identical(
+    zoned_date_time("2026-03-07T12:00+01:00[Europe/Paris]", offset = "use"),
+    zoned_date_time("2026-03-07T12:00[Europe/Paris]")
+  )
+})

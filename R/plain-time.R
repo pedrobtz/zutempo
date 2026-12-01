@@ -40,20 +40,29 @@ plain_time <- function(
 ) {
   ztp_check_dots_empty(...)
   ov <- ztp_overflow_code(overflow)
+  given <- ztp_given_fields(
+    match.call(),
+    c("minute", "second", "millisecond", "microsecond", "nanosecond")
+  )
   if (inherits(hour, "zutempo_plain_time")) {
+    ztp_refuse_fields(given, "hour")
     return(hour)
   }
   if (inherits(hour, "zutempo_plain_date_time")) {
+    ztp_refuse_fields(given, "hour")
     return(new_plain_time(ztp_date_time_ns(hour)))
   }
   # ToTemporalTime reads a zoned value's wall-clock time.
   if (inherits(hour, "zutempo_zoned_date_time")) {
+    ztp_refuse_fields(given, "hour")
     return(temporal_to_plain_time(hour))
   }
   if (is.character(hour)) {
+    ztp_refuse_fields(given, "hour")
     return(new_plain_time(.Call(C_ztp_r_plain_time_parse, hour)))
   }
   if (inherits(hour, "difftime")) {
+    ztp_refuse_fields(given, "hour")
     return(ztp_plain_time_from_difftime(hour))
   }
   if (!ztp_is_field_like(hour)) {
