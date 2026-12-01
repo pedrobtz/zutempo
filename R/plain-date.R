@@ -155,7 +155,9 @@ ztp_date_fields <- function(year, month, day, month_code) {
           index = disagree[1L]
         )
       }
-      month <- ifelse(is.na(both[[1L]]), both[[2L]], both[[1L]])
+      # An NA in either is a missing value, not an absent field (#158).
+      month <- both[[1L]]
+      month[is.na(both[[2L]])] <- NA_real_
     } else {
       month <- from_code
     }

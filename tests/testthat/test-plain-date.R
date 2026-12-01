@@ -181,3 +181,30 @@ test_that("the fields of a date follow the ISO calendar", {
   expect_identical(year_of_week(plain_date("2024-12-31")), 2025L)
   expect_identical(in_leap_year(plain_date(NA_character_)), NA)
 })
+
+test_that("an NA month or month_code beside the other gives NA (#158)", {
+  expect_identical(
+    plain_date(2026, NA, 7, month_code = "M04"),
+    plain_date(NA)
+  )
+  expect_identical(
+    plain_date(2026, 4, 7, month_code = NA_character_),
+    plain_date(NA)
+  )
+  expect_identical(
+    plain_date(2026, c(3, NA), 7, month_code = c("M03", "M04")),
+    plain_date(c("2026-03-07", NA))
+  )
+  expect_identical(
+    temporal_with(plain_date("2026-01-07"), month = 3, month_code = NA_character_),
+    plain_date(NA)
+  )
+  expect_identical(
+    plain_date(2026, 3, 7, month_code = character()),
+    plain_date(character())
+  )
+  expect_identical(
+    plain_date_time(2026, NA, 7, month_code = "M04"),
+    plain_date_time(NA)
+  )
+})
