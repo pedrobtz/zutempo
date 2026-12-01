@@ -131,6 +131,63 @@ test_that("Instant to POSIXct is the double nearest the exact seconds", {
   )
 })
 
+test_that("POSIXct to Instant is the exact value rounded half to even (#142)", {
+  skip_without_exact_printf()
+  # The glue these reach is the same as the tests above; the cost is the
+  # oracle's R code, so the long gctorture run skips them.
+  skip_if(identical(Sys.getenv("ZUTEMPO_GCTORTURE_SAMPLE"), "true"))
+  withr::local_seed(142)
+  n <- 4000
+  end <- 8.64e12
+  x <- c(
+    # Uniform over the whole range, where the spacing is coarse.
+    stats::runif(n, -end, end),
+    # Every magnitude, where the spacing is finer than a nanosecond.
+    sample(c(-1, 1), n, TRUE) * 2^stats::runif(n, -40, log2(end)),
+    # Ties: an odd multiple of 2^-10 s is a half nanosecond.
+    (2 * floor(stats::runif(n, -2^51, 2^51)) + 1) / 1024,
+    # The ends, where every other double is a tie.
+    end - (0:200) / 1024,
+    -end + (0:200) / 1024,
+    0,
+    5e-324,
+    -2.5e-10,
+    2.5e-10
+  )
+  got <- epoch_nanoseconds(instant(.POSIXct(x, tz = "UTC")))
+  expect_identical(got, exact_ns_half_even(x))
+})
+
+test_that("Instant to POSIXct is the nearest double, by exact decimals (#142)", {
+  skip_without_exact_printf()
+  # The glue these reach is the same as the tests above; the cost is the
+  # oracle's R code, so the long gctorture run skips them.
+  skip_if(identical(Sys.getenv("ZUTEMPO_GCTORTURE_SAMPLE"), "true"))
+  withr::local_seed(142)
+  n <- 2000
+  # Nanoseconds from 1 to 8.64e21, every magnitude, as exact strings.
+  seconds <- floor(2^stats::runif(n, 0, log2(8.64e12)))
+  nanos <- floor(stats::runif(n, 0, 1e9))
+  ns <- sub(
+    "^0+(?=.)",
+    "",
+    paste0(sprintf("%.0f", seconds), sprintf("%09.0f", nanos)),
+    perl = TRUE
+  )
+  ns <- c(
+    ns,
+    "1",
+    "999999999",
+    "8640000000000000000000",
+    "8639999999999999999999"
+  )
+  d <- unclass(as.POSIXct(instant_from_epoch_nanoseconds(ns)))
+  expect_true(all(exact_is_nearest(as.vector(d), ns)))
+  # Rounding to nearest is symmetric.
+  neg <- unclass(as.POSIXct(instant_from_epoch_nanoseconds(paste0("-", ns))))
+  expect_identical(as.vector(neg), -as.vector(d))
+})
+
 test_that("ZonedDateTime <-> POSIXct keeps the zone as tzone", {
   skip_without_tzdb()
   z <- zoned_date_time(c(

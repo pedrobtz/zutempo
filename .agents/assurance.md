@@ -92,8 +92,8 @@ One row per boundary the package crosses. An oracle knows the answer:
 | TZif, malformed bytes | eleven crafted damages, each a `zutempo_tz_error` | tests/testthat/test-tz.R, tests/testthat/test-tzif-reader.R |
 | TZif, hostile bytes under the fuzzer | invariants or IANA tzcode's `localtime.c` over the same bytes | gap #141 |
 | Date to PlainDate and back | identity over the whole `int32` range; fields against `as.POSIXlt()` | tests/testthat/test-base-r.R |
-| POSIXct and POSIXlt to Instant | half to even exactly on three hand values; 10,000 random values only within 250 ns | gap #142 |
-| Instant to POSIXct | the nearest double, from exact rationals for four vectors | tests/testthat/test-base-r.R |
+| POSIXct and POSIXlt to Instant | the exact value rounded half to even, from exact decimal expansions, on 12,000 doubles over every magnitude, ties and the ends of the range | tests/testthat/test-base-r.R, tests/testthat/helper-exact.R |
+| Instant to POSIXct | the nearest double, from exact rationals for four vectors and exact decimals for 2,000 instants over every magnitude, both signs | tests/testthat/test-base-r.R, tests/testthat/helper-exact.R |
 | ZonedDateTime to and from POSIXct and POSIXlt | base R's fields, offset and `tzone`; the `Etc/GMT` mapping; mixed zones | tests/testthat/test-base-r.R, tests/testthat/test-base-r-zones.R |
 | difftime to and from PlainTime and Duration | hand-written known answers | tests/testthat/test-base-r.R, tests/testthat/test-error-branches.R |
 | Strings with options, every type, encoding | polyfill `toString` results; test262's `toString` and `toJSON` cases; every oracle result is also compared as its string | tests/testthat/test-oracle-duration.R, tests/testthat/test-test262.R, tests/testthat/test-strings.R |
