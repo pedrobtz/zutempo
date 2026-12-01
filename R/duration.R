@@ -723,19 +723,33 @@ ztp_duration_order_key <- function(x) {
       index = which(calendar)[1L]
     )
   }
-  .Call(
-    C_ztp_r_duration_total,
-    data,
-    ztp_unit_nanosecond,
-    NULL,
-    NULL,
-    NULL,
-    NULL
-  )
+  key <- .Call(C_ztp_r_duration_order_key, data)
+  names(key) <- c("seconds", "nanoseconds")
+  key
+}
+
+# The key as one integer rank per element, equal for equal durations and
+# NA for NA, for xtfrm() and the comparison operators: the seconds and the
+# nanoseconds are each exact, but no single double holds both past 2^53 ns.
+ztp_duration_rank <- function(key) {
+  n <- length(key[["seconds"]])
+  out <- rep(NA_integer_, n)
+  ok <- which(!is.na(key[["seconds"]]))
+  if (length(ok) == 0L) {
+    return(out)
+  }
+  s <- key[["seconds"]][ok]
+  ns <- key[["nanoseconds"]][ok]
+  o <- order(s, ns)
+  new <- c(TRUE, diff(s[o]) != 0 | diff(ns[o]) != 0)
+  out[ok[o]] <- cumsum(new)
+  out
 }
 
 #' @export
-xtfrm.zutempo_duration <- function(x) ztp_duration_order_key(x)
+xtfrm.zutempo_duration <- function(x) {
+  ztp_duration_rank(ztp_duration_order_key(x))
+}
 
 #' @export
 Ops.zutempo_duration <- function(e1, e2) {
@@ -754,7 +768,18 @@ Ops.zutempo_duration <- function(e1, e2) {
   if (.Generic %in% c("<", ">", "<=", ">=")) {
     a <- ztp_as_duration(e1)
     b <- ztp_as_duration(e2)
-    return(get(.Generic)(ztp_duration_order_key(a), ztp_duration_order_key(b)))
+    n <- ztp_common_length(a, b)
+    ka <- ztp_duration_order_key(a)
+    kb <- ztp_duration_order_key(b)
+    # Lexicographic on (seconds, nanoseconds): -1, 0 or 1 per element.
+    sa <- rep_len(ka[["seconds"]], n)
+    sb <- rep_len(kb[["seconds"]], n)
+    cmp <- sign(sa - sb)
+    tie <- !is.na(cmp) & cmp == 0
+    cmp[tie] <- sign(
+      rep_len(ka[["nanoseconds"]], n)[tie] - rep_len(kb[["nanoseconds"]], n)[tie]
+    )
+    return(get(.Generic)(cmp, 0))
   }
   stop_zutempo(
     sprintf(

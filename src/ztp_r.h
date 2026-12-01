@@ -315,6 +315,7 @@ SEXP ztp_r_duration_add(SEXP a, SEXP b);
 SEXP ztp_r_duration_round(SEXP dur, SEXP largest, SEXP smallest, SEXP increment,
                           SEXP mode, SEXP smallest_present, SEXP relative_days,
                           SEXP relative_zoned, SEXP relative_codes, SEXP relative_zones);
+SEXP ztp_r_duration_order_key(SEXP dur);
 SEXP ztp_r_duration_total(SEXP dur, SEXP unit, SEXP relative_days, SEXP relative_zoned,
                           SEXP relative_codes, SEXP relative_zones);
 SEXP ztp_r_duration_compare(SEXP a, SEXP b, SEXP relative_days, SEXP relative_zoned,

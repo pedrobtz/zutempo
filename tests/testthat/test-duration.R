@@ -326,3 +326,36 @@ test_that("$<- on a duration is a type error whatever the value", {
   expect_error(d$hours <- NA, class = "zutempo_type_error")
   expect_identical(format(d), c("P1D", "P2D", "P3D"))
 })
+
+test_that("durations order exactly past 2^53 nanoseconds (#152)", {
+  # The order key was the total in nanoseconds as a double, exact only
+  # below 2^53 ns (about 104 days).
+  a <- duration(days = 105, nanoseconds = 1)
+  b <- duration(days = 105)
+  expect_identical(duration_compare(a, b), 1L)
+  expect_true(a > b)
+  expect_false(a <= b)
+  expect_true(b < a)
+  near <- duration(seconds = 9007199, nanoseconds = c(254740993, 254740992))
+  expect_identical(order(near), c(2L, 1L))
+  expect_identical(sort(near), near[2:1])
+  big <- duration(seconds = 2^53 - 1, nanoseconds = c(999999999, 999999998))
+  expect_identical(order(big), c(2L, 1L))
+  expect_true(big[1] > big[2])
+  neg <- duration(seconds = -(2^53 - 1), nanoseconds = c(-1, 0))
+  expect_identical(order(neg), c(1L, 2L))
+})
+
+test_that("vctrs orders durations by their length, not field by field (#152)", {
+  skip_if_not_installed("vctrs")
+  d <- duration(c("PT1H", "PT90M", "PT59M", "P1D", "PT25H"))
+  expect_identical(vctrs::vec_sort(d), sort(d))
+  expect_identical(vctrs::vec_order(d), order(d))
+  near <- duration(days = 105, nanoseconds = c(1, 0))
+  expect_identical(vctrs::vec_order(near), c(2L, 1L))
+  # Calendar units cannot be ordered without relative_to (design 6.5).
+  expect_error(
+    vctrs::vec_sort(duration(c("P1Y", "P13M"))),
+    class = "zutempo_range_error"
+  )
+})
