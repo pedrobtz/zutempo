@@ -271,7 +271,8 @@ without zones. The rest of the parser is `zutempo`'s.
 Timing: CRAN's cadence lets `zufast` 0.1.1 follow 0.1.0 six weeks after
 acceptance. `zutempo` needs more than that to reach Stage 8 (§14), so
 the additions do not delay it. Until 0.1.1 is on CRAN, `zutempo` develops
-against `zufast`'s default branch.
+against `zufast`'s default branch. (2026-12-01: 0.1.1 is on CRAN, and
+`zutempo` 0.1.0 links to it from there.)
 
 ## 4. Architecture
 

@@ -2,7 +2,7 @@
  * tools/fuzz/rfc9557.c -- libFuzzer harness for the ISO 8601 / RFC 9557
  * parser (design 9, 11): every goal, the time zone and calendar string
  * readers, and the zufast fast path against the slow path. Built by
- * .github/workflows/hardening.yaml against src/ztp_*.c without R; the
+ * .github/workflows/fuzz.yaml against src/ztp_*.c without R; the
  * corpus is seeded from tools/fuzz/corpus/rfc9557.
  */
 #include <stddef.h>

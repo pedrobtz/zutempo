@@ -50,7 +50,9 @@ test_that("the oracle files share one engine and an older or equal tzdata", {
   # here (R CMD build leaves them out).
   lock <- test_path("..", "..", "tools", "temporal-oracle", "package.json")
   skip_if_not(file.exists(lock), "tools/temporal-oracle is not here")
-  skip_if_not_installed("jsonlite")
-  pinned <- jsonlite::fromJSON(lock)[["dependencies"]][["temporal-polyfill"]]
+  skip_if_not_installed("zujson")
+  pinned <- zujson::json_parse_file(lock)[["dependencies"]][[
+    "temporal-polyfill"
+  ]]
   expect_identical(engines, paste("temporal-polyfill", pinned))
 })

@@ -5,9 +5,9 @@
 # design 5, runs it, and compares the outcome with the engine's.
 
 oracle_cases <- function(type) {
-  skip_if_not_installed("jsonlite")
+  skip_if_not_installed("zujson")
   path <- test_path("oracle", paste0(type, ".json"))
-  doc <- jsonlite::fromJSON(path, simplifyVector = FALSE)
+  doc <- zujson::json_parse_file(path, simplify = FALSE)
   stopifnot(identical(doc$type, type))
   doc$cases
 }

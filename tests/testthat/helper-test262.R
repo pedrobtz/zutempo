@@ -6,14 +6,14 @@
 # the expectation count (and gctorture's cost) small.
 
 test262_cases <- function(type) {
-  skip_if_not_installed("jsonlite")
+  skip_if_not_installed("zujson")
   path <- test_path("test262", paste0(type, ".json.gz"))
   skip_if_not(file.exists(path), "the test262 cases are not built")
   con <- gzfile(path, "rt")
   on.exit(close(con))
-  doc <- jsonlite::fromJSON(
+  doc <- zujson::json_parse(
     paste(readLines(con, warn = FALSE), collapse = "\n"),
-    simplifyVector = FALSE
+    simplify = FALSE
   )
   stopifnot(identical(doc[["type"]], type))
   doc[["cases"]]

@@ -34,7 +34,7 @@ excludes `.agents`, and `pkgdown` deploys. `DESCRIPTION` is template text,
 | 10 | [Base R conversions and epoch nanoseconds](#stage-10--base-r-conversions-and-epoch-nanoseconds) | [#13](https://github.com/pedrobtz/zutempo/issues/13) | [#34](https://github.com/pedrobtz/zutempo/pull/34) | 2026-10-15 |
 | 11 | [Conformance, agreement and benchmarks](#stage-11--conformance-agreement-and-benchmarks) | [#14](https://github.com/pedrobtz/zutempo/issues/14) | [#43](https://github.com/pedrobtz/zutempo/pull/43), [#44](https://github.com/pedrobtz/zutempo/pull/44) | 2026-10-15 |
 | 12 | [Documentation](#stage-12--documentation) | [#15](https://github.com/pedrobtz/zutempo/issues/15) | [#45](https://github.com/pedrobtz/zutempo/pull/45) | 2026-10-15 |
-| 13 | [v0.1.0 readiness](#stage-13--v010-readiness) | [#16](https://github.com/pedrobtz/zutempo/issues/16) | | |
+| 13 | [v0.1.0 readiness](#stage-13--v010-readiness) | [#16](https://github.com/pedrobtz/zutempo/issues/16) | [#135](https://github.com/pedrobtz/zutempo/pull/135) | 2026-12-01 |
 
 Stage 6 depends on nothing after stage 1 and can run in parallel with
 stages 2 to 5. Every other stage depends on the one before it.
@@ -170,6 +170,8 @@ produces cases, and CI runs the suite with and without `__int128`.
 **Deviations (2026-10-15).**
 - `Suggests: jsonlite`, for `helper-oracle.R` to read the oracle JSON. A
   test-only dependency; the package's runtime dependencies stay at zero.
+  Replaced by `Suggests: zujson` on 2026-12-01, the portfolio's own
+  parser, now on CRAN; it reads every oracle and test262 file identically.
 - The oracle holds no case whose expected value the design documents as
   different from an engine (§2, §6.9), such as a non-ISO calendar
   annotation: the polyfill rejects it as zutempo does, native engines
@@ -959,6 +961,18 @@ knows base R finds the way in.
   to 12 mean the quick run. The full run happens here, once, with the
   `full-ci` label; what it finds is fixed then.
 
+**Deviations (2026-12-01).**
+- CI is brought in line with the portfolio's current r-actions callers
+  (zumir, zuarrow): `profile: auto`, label gates in every job, weekly
+  schedules again now that the repository is public, `native-checks.yml`
+  renamed `native-checks.yaml`, `hardening.yaml` renamed `fuzz.yaml` with
+  report jobs, gctorture moved out of `native-checks` into its own caller,
+  coverage with `native: true` and `fail-under`, and `cran-release.yaml`.
+  So the long gctorture is no longer part of the `full-ci` run: it is a
+  dispatched `gctorture.yaml` on the release commit. The exit criteria
+  below the "Exit criteria" heading read `hardening` as `fuzz`.
+- `Suggests: zujson` replaces `jsonlite` for the test JSON.
+
 ## After 0.1.0
 
 - **The C table `zutempo_api_v1`** (§7): `inst/include/zutempo.h`, the
@@ -984,6 +998,9 @@ knows base R finds the way in.
    2026-10-10, is not yet on CRAN, and 0.1.1 can follow no sooner than six
    weeks after acceptance. Stages 0 to 12 build against the default branch
    meanwhile.
+   Resolved 2026-12-01: `zufast` 0.1.1 is on CRAN. Stage 13 sets
+   `LinkingTo: zufast (>= 0.1.1)`, removes `Remotes:` and the rchk job's
+   `github-packages`, and pins the fuzz jobs' headers to the `0.1.1` tag.
 2. **Does `zuint` exist in time for stage 10?** The design makes
    `epoch_nanoseconds()` return `zuint::int128` when `zuint` is installed
    (§6.9, D10), but no `pedrobtz/zuint` repository exists on 2026-10-15 and
