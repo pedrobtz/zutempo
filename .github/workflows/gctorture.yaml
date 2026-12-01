@@ -52,13 +52,11 @@ jobs:
   # issue, labelled gctorture, while main's step-20 run is red: it opens it,
   # comments on it at each further failure, and closes it on the next green
   # run.
-  # ungated: runs only on main's scheduled or dispatched runs, never on a
-  # pull request, so a documentation-only change cannot reach it.
   report:
     needs: gctorture
     # always(), so a failed or timed-out run is reported rather than skipping
     # this job; skipped means a docs-only change and says nothing.
-    if: ${{ always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.gctorture.result != 'skipped' }}
+    if: ${{ always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && needs.gctorture.result != 'skipped' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
