@@ -154,8 +154,10 @@ whole-hour offset becomes its <code>Etc/GMT</code> zone, from <code>+14:00</code
 <li><p><code><a href="zoned_date_time.html">zoned_date_time()</a></code> to <code>POSIXlt</code>: the fields in each element's own
 zone, with its offset in <code>gmtoff</code>; the seconds lose precision as
 above. The <code>tzone</code> is chosen as for <code>POSIXct</code>, so a vector mixing
-zones gets <code>"UTC"</code> with fields that are not in UTC. Such a <code>POSIXlt</code>
-does not round-trip: base R reads the fields in its <code>tzone</code>, so
+zones, or a fixed offset that is not a whole hour (<code>+05:30</code>, and
+<code>-13:00</code> or <code>+15:00</code>, which have no <code>Etc/GMT</code> zone), gets <code>"UTC"</code>
+with fields that are not in UTC. Such a <code>POSIXlt</code> does not
+round-trip: base R reads the fields in its <code>tzone</code>, so
 <code><a href="https://rdrr.io/r/base/as.POSIXlt.html" class="external-link">as.POSIXct()</a></code> of it can move each element by its offset. Convert with
 <code><a href="https://rdrr.io/r/base/as.POSIXlt.html" class="external-link">as.POSIXct()</a></code> instead, or give <code>tz</code> to put every element in one
 zone.</p></li>

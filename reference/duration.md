@@ -64,6 +64,20 @@ duration_compare(x, y, relative_to = NULL)
 A `duration()` vector; `duration_compare()` returns an integer vector of
 -1, 0 and 1.
 
+## In data frames
+
+A `duration()` is a list of ten fields, so base R's data frame code,
+which treats a list column as something other than a vector, does not
+reach it everywhere. [`na.omit()`](https://rdrr.io/r/stats/na.fail.html)
+keeps rows with a missing duration,
+[`complete.cases()`](https://rdrr.io/r/stats/complete.cases.html) fails,
+and growing a data frame by assigning past its last row
+(`df[n + 1, ] <- ...`) or assigning one duration into a cell
+(`df[i, "d"] <- ...`) is an error. Use `df[!is.na(df$d), ]`,
+[`rbind()`](https://rdrr.io/r/base/cbind.html) and `df$d[i] <- ...`
+instead; tibbles and the vctrs-based tools handle a duration column as
+one vector.
+
 ## Members
 
 Every member of `Temporal.Duration` in the pinned specification

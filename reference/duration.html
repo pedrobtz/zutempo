@@ -114,6 +114,19 @@ years, months or weeks.</p></dd>
 vector of -1, 0 and 1.</p>
     </div>
     <div class="section level2">
+    <h2 id="in-data-frames">In data frames<a class="anchor" aria-label="anchor" href="#in-data-frames"></a></h2>
+
+
+<p>A <code>duration()</code> is a list of ten fields, so base R's data frame code,
+which treats a list column as something other than a vector, does not
+reach it everywhere. <code><a href="https://rdrr.io/r/stats/na.fail.html" class="external-link">na.omit()</a></code> keeps rows with a missing duration,
+<code><a href="https://rdrr.io/r/stats/complete.cases.html" class="external-link">complete.cases()</a></code> fails, and growing a data frame by assigning past its
+last row (<code>df[n + 1, ] &lt;- ...</code>) or assigning one duration into a cell
+(<code>df[i, "d"] &lt;- ...</code>) is an error. Use <code>df[!is.na(df$d), ]</code>, <code><a href="https://rdrr.io/r/base/cbind.html" class="external-link">rbind()</a></code>
+and <code>df$d[i] &lt;- ...</code> instead; tibbles and the vctrs-based tools handle
+a duration column as one vector.</p>
+    </div>
+    <div class="section level2">
     <h2 id="members">Members<a class="anchor" aria-label="anchor" href="#members"></a></h2>
 
 
