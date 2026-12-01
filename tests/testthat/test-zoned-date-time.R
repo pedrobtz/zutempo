@@ -865,3 +865,36 @@ test_that("a zoned column survives a data frame growing by rows (#156)", {
   )
   expect_error(format(bad), class = "zutempo_type_error")
 })
+
+test_that("until and since of equal zoned instants are PT0S before rounding (#167)", {
+  skip_without_tzdb()
+  # DifferenceTemporalZonedDateTime returns the zero duration when the
+  # epoch nanoseconds are equal, before RoundRelativeDuration runs.
+  z <- zoned_date_time("2021-06-01T00:00[America/New_York]")
+  mx <- zoned_date_time("+275760-09-13T00:00[UTC]")
+  zero <- duration()
+  expect_identical(
+    temporal_until(z, z, largest_unit = "year", smallest_unit = "year",
+      rounding_increment = 1e6),
+    zero
+  )
+  expect_identical(
+    temporal_until(z, z, largest_unit = "day", smallest_unit = "day",
+      rounding_increment = 2e8),
+    zero
+  )
+  expect_identical(
+    temporal_until(mx, mx, largest_unit = "day", smallest_unit = "hour"),
+    zero
+  )
+  expect_identical(
+    temporal_since(mx, mx, largest_unit = "year", smallest_unit = "month"),
+    zero
+  )
+  # Equal instants in different zones still need the same zone for days.
+  expect_error(
+    temporal_until(z, temporal_with_time_zone(z, "Europe/Paris"),
+      largest_unit = "day"),
+    class = "zutempo_range_error"
+  )
+})
