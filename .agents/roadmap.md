@@ -170,6 +170,8 @@ produces cases, and CI runs the suite with and without `__int128`.
 **Deviations (2026-10-15).**
 - `Suggests: jsonlite`, for `helper-oracle.R` to read the oracle JSON. A
   test-only dependency; the package's runtime dependencies stay at zero.
+  Replaced by `Suggests: zujson` on 2026-12-01, the portfolio's own
+  parser, now on CRAN; it reads every oracle and test262 file identically.
 - The oracle holds no case whose expected value the design documents as
   different from an engine (§2, §6.9), such as a non-ISO calendar
   annotation: the polyfill rejects it as zutempo does, native engines
