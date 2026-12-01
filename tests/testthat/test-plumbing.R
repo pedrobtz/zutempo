@@ -137,6 +137,38 @@ test_that("accessors fall back to the function they mask", {
   expect_identical(zutempo::year(plain_date("2026-01-31")), 2026L)
 })
 
+test_that("accessors fall back to a masked S3 generic without recursing (#151)", {
+  # lubridate's year() is a generic with its own methods. Called from
+  # inside zutempo, its dispatch found zutempo's year.default first and
+  # recursed until the C stack overflowed.
+  env <- new.env(parent = globalenv())
+  env$year <- function(x) UseMethod("year")
+  environment(env$year) <- env
+  # A methods table, as a package namespace has: S3 lookup skips the
+  # attached environments between the global and base environments.
+  env$.packageName <- "zutempo_generic"
+  env$.__S3MethodsTable__. <- new.env(parent = baseenv())
+  method <- function(x) "their year"
+  environment(method) <- env
+  assign("year.Date", method, envir = env$.__S3MethodsTable__.)
+  attach(env, name = "local:zutempo_generic", warn.conflicts = FALSE)
+  withr::defer(detach("local:zutempo_generic"))
+  expect_identical(zutempo::year(as.Date("2026-03-07")), "their year")
+  expect_error(zutempo::year("2026-03-07"), "no applicable method")
+  expect_identical(zutempo::year(plain_date("2026-01-31")), 2026L)
+})
+
+test_that("months() on a base object gives base R's error (#151)", {
+  # base::months() is a generic too: zutempo's default reached it and its
+  # dispatch came back to zutempo's default.
+  expect_error(zutempo::months(1), "no applicable method")
+  expect_error(
+    zutempo::months(as.difftime(1, units = "days")),
+    "no applicable method"
+  )
+  expect_identical(zutempo::months(as.Date("2026-03-07")), "March")
+})
+
 test_that("instants print and convert to character", {
   x <- instant(c("2026-01-31T12:30Z", NA))
   expect_identical(as.character(x), c("2026-01-31T12:30:00Z", NA))

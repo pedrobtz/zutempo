@@ -81,9 +81,13 @@ ztp_find_masked <- function(name) {
   NULL
 }
 
+ztp_masking <- new.env(parent = emptyenv())
+
 ztp_masked <- function(name, x, ...) {
   fn <- ztp_find_masked(name)
-  if (is.null(fn)) {
+  # A masked function that dispatches back here (a generic whose methods
+  # include zutempo's default) would recurse until the C stack overflows.
+  if (is.null(fn) || isTRUE(ztp_masking[[name]])) {
     stop_zutempo(
       sprintf(
         "no %s() method for an object of class %s",
@@ -93,7 +97,12 @@ ztp_masked <- function(name, x, ...) {
       kind = "type"
     )
   }
-  fn(x, ...)
+  ztp_masking[[name]] <- TRUE
+  on.exit(ztp_masking[[name]] <- FALSE)
+  # Called from the global environment: UseMethod() looks for methods
+  # where the generic is called first, and from here it would find
+  # zutempo's own `<name>.default` before the masked generic's methods.
+  do.call(fn, c(list(x), list(...)), envir = globalenv())
 }
 
 #' Fields of a Temporal value
