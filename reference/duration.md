@@ -75,8 +75,9 @@ and growing a data frame by assigning past its last row
 (`df[n + 1, ] <- ...`) or assigning one duration into a cell
 (`df[i, "d"] <- ...`) is an error. Use `df[!is.na(df$d), ]`,
 [`rbind()`](https://rdrr.io/r/base/cbind.html) and `df$d[i] <- ...`
-instead; tibbles and the vctrs-based tools handle a duration column as
-one vector.
+instead. Data frames made by
+[`tibble::tibble()`](https://tibble.tidyverse.org/reference/tibble.html),
+and the tools built on `vctrs`, handle a duration column as one vector.
 
 ## Members
 
