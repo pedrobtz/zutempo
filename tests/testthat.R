@@ -6,11 +6,7 @@
 # * https://r-pkgs.org/testing-design.html#sec-tests-files-overview
 # * https://testthat.r-lib.org/articles/special-files.html
 
-# testthat is in Suggests: without it, as on a check with no suggested
-# packages, there is nothing to run.
-if (requireNamespace("testthat", quietly = TRUE)) {
-  library(testthat)
-  library(zutempo)
+library(testthat)
+library(zutempo)
 
-  test_check("zutempo")
-}
+test_check("zutempo")
