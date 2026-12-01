@@ -816,3 +816,65 @@ test_that("a fold is found when an offset lasts less than a day (#161)", {
     expect_identical(zoned_date_time(format(z)), z)
   })
 })
+
+test_that("a footer on permanent DST reports no transitions (#162)", {
+  # zic writes permanent DST as a rule whose standard time lasts no time
+  # at all: DST starts on 1 January at 00:00 and ends on 31 December at
+  # 23:00 DST, the same instant. Its offset is -04:00 throughout.
+  dir <- file.path(withr::local_tempdir(), "zoneinfo")
+  dir.create(file.path(dir, "Test"), recursive = TRUE)
+  writeBin(
+    tzif_footer("XXX3EDT4,0/0,J365/23", utoff = -4 * 3600),
+    file.path(dir, "Test", "Perm")
+  )
+  with_tzdir(dir, {
+    z <- zoned_date_time("2030-06-01T00:00[Test/Perm]")
+    expect_true(is.na(temporal_get_time_zone_transition(z, "next")))
+    expect_true(is.na(temporal_get_time_zone_transition(z, "previous")))
+    at <- instant(c(
+      "2030-12-31T23:59:59Z",
+      "2031-01-01T03:00:00Z",
+      "2031-01-01T03:00:01Z",
+      "2031-06-01T00:00:00Z"
+    ))
+    expect_identical(
+      offset(temporal_to_zoned_date_time_iso(at, "Test/Perm")),
+      rep("-04:00", 4)
+    )
+  })
+})
+
+test_that("a footer whose DST ends in the next year agrees with its transitions (#163)", {
+  # Zero-based day 365 is 1 January of the next year in a non-leap year:
+  # DST from 1 January 02:00 EST to 1 January 02:00 EDT of the next year,
+  # so standard time lasts from 06:00Z to 07:00Z on 1 January.
+  dir <- file.path(withr::local_tempdir(), "zoneinfo")
+  dir.create(file.path(dir, "Test"), recursive = TRUE)
+  writeBin(
+    tzif_footer("EST5EDT,0,365", utoff = -5 * 3600),
+    file.path(dir, "Test", "Wrap")
+  )
+  with_tzdir(dir, {
+    at <- instant(c(
+      "2027-01-01T05:00:00Z",
+      "2027-01-01T05:59:59Z",
+      "2027-01-01T06:00:00Z",
+      "2027-01-01T06:59:59Z",
+      "2027-01-01T07:00:00Z"
+    ))
+    z <- temporal_to_zoned_date_time_iso(at, "Test/Wrap")
+    expect_identical(
+      offset(z),
+      c("-04:00", "-04:00", "-05:00", "-05:00", "-04:00")
+    )
+    nxt <- temporal_get_time_zone_transition(z[1], "next")
+    expect_identical(
+      temporal_to_instant(nxt),
+      instant("2027-01-01T06:00:00Z")
+    )
+    expect_identical(
+      temporal_to_instant(temporal_get_time_zone_transition(nxt, "next")),
+      instant("2027-01-01T07:00:00Z")
+    )
+  })
+})

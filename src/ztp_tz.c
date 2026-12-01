@@ -244,17 +244,72 @@ static int32_t ztp_tz_year_of(int64_t t)
     return d.year;
 }
 
-/* Whether the footer rule puts epoch second t in DST. */
+/* The rule's boundaries from year y0 to year y1, in time order: a DST
+   start (start = 1) or end (start = 0) at a UTC second. Where an end and a
+   start fall on the same second, the end comes first, so a standard time
+   of no length (zic's permanent DST, "XXX3EDT4,0/0,J365/23") leaves DST in
+   force. */
+typedef struct {
+    int64_t t;
+    int start;
+} ztp_tz_event;
+
+enum { ZTP_TZ_EVENT_YEARS = 5 };
+
+static int ztp_tz_rule_events(const ztp_tz_posix *p, int32_t y0, int32_t y1,
+                              ztp_tz_event *ev)
+{
+    int n = 0;
+
+    for (int32_t y = y0; y <= y1; y++) {
+        int64_t start, end;
+        ztp_tz_rule_year(p, y, &start, &end);
+        ev[n].t = end;
+        ev[n++].start = 0;
+        ev[n].t = start;
+        ev[n++].start = 1;
+    }
+    for (int i = 1; i < n; i++) {
+        ztp_tz_event e = ev[i];
+        int k = i - 1;
+        while (k >= 0 && (ev[k].t > e.t || (ev[k].t == e.t && ev[k].start > e.start))) {
+            ev[k + 1] = ev[k];
+            k--;
+        }
+        ev[k + 1] = e;
+    }
+    return n;
+}
+
+/* Whether DST is in force just after the last event before t (strict) or
+   at or before t (inclusive); false with *found unset when no event is. */
+static bool ztp_tz_events_dst(const ztp_tz_event *ev, int n, int64_t t, bool inclusive,
+                              bool *found)
+{
+    bool dst = false;
+
+    *found = false;
+    for (int i = 0; i < n; i++) {
+        if (inclusive ? ev[i].t > t : ev[i].t >= t) break;
+        dst = ev[i].start != 0;
+        *found = true;
+    }
+    return dst;
+}
+
+/* Whether the footer rule puts epoch second t in DST: the last boundary at
+   or before t decides, looking a year either side, so a DST end that falls
+   in the next calendar year (zero-based day 365) is seen (#163). */
 static bool ztp_tz_rule_in_dst(const ztp_tz_posix *p, int64_t t)
 {
+    ztp_tz_event ev[2 * 3];
     int32_t year;
-    int64_t start, end;
+    bool found, dst;
 
     if (!p->has_dst) return false;
     year = ztp_tz_year_of(t + p->std_off);
-    ztp_tz_rule_year(p, year, &start, &end);
-    if (start < end) return t >= start && t < end;         /* northern */
-    return t < end || t >= start;                           /* southern */
+    dst = ztp_tz_events_dst(ev, ztp_tz_rule_events(p, year - 1, year + 1, ev), t, true, &found);
+    return found && dst;
 }
 
 /* --- TZif --------------------------------------------------------------- */
@@ -452,37 +507,58 @@ bool ztp_tz_last_explicit(const ztp_tz_data *d, int64_t *out)
 }
 
 /* The rule's transitions near t: the smallest one strictly after t, or
-   the largest strictly before it. */
+   the largest strictly before it. A boundary is a transition only where
+   the state changes across it and the two offsets differ, so permanent
+   DST, whose boundaries change nothing, has none (#162). The rule repeats
+   every year, so a span of several years without one has none at all. */
+static bool ztp_tz_rule_changes(const ztp_tz_posix *p, const ztp_tz_event *ev, int n,
+                                int64_t t)
+{
+    bool before_found, after_found;
+    bool before = ztp_tz_events_dst(ev, n, t, false, &before_found);
+    bool after = ztp_tz_events_dst(ev, n, t, true, &after_found);
+
+    /* The window must reach past t as well as before it: the boundary
+       that cancels t's (the next year's start at the same second) may be
+       just outside it. */
+    if (n == 0 || ev[n - 1].t <= t) return false;
+    return before_found && after_found && before != after && p->std_off != p->dst_off;
+}
+
 static bool ztp_tz_rule_next(const ztp_tz_posix *p, int64_t t, int64_t limit, int64_t *out)
 {
+    ztp_tz_event ev[2 * ZTP_TZ_EVENT_YEARS];
     int32_t year;
+    int n;
 
-    if (!p->has_dst) return false;
-    year = ztp_tz_year_of(t + p->std_off) - 1;
-    for (int k = 0; k < 4; k++, year++) {
-        int64_t start, end, lo, hi;
-        ztp_tz_rule_year(p, year, &start, &end);
-        lo = start < end ? start : end;
-        hi = start < end ? end : start;
-        if (lo > t) { *out = lo; return lo <= limit; }
-        if (hi > t) { *out = hi; return hi <= limit; }
+    if (!p->has_dst || p->std_off == p->dst_off) return false;
+    year = ztp_tz_year_of(t + p->std_off);
+    n = ztp_tz_rule_events(p, year - 1, year + ZTP_TZ_EVENT_YEARS - 2, ev);
+    for (int i = 0; i < n; i++) {
+        if (ev[i].t <= t || (i > 0 && ev[i].t == ev[i - 1].t)) continue;
+        if (ztp_tz_rule_changes(p, ev, n, ev[i].t)) {
+            *out = ev[i].t;
+            return *out <= limit;
+        }
     }
     return false;
 }
 
 static bool ztp_tz_rule_previous(const ztp_tz_posix *p, int64_t t, int64_t limit, int64_t *out)
 {
+    ztp_tz_event ev[2 * ZTP_TZ_EVENT_YEARS];
     int32_t year;
+    int n;
 
-    if (!p->has_dst) return false;
-    year = ztp_tz_year_of(t + p->std_off) + 1;
-    for (int k = 0; k < 4; k++, year--) {
-        int64_t start, end, lo, hi;
-        ztp_tz_rule_year(p, year, &start, &end);
-        lo = start < end ? start : end;
-        hi = start < end ? end : start;
-        if (hi < t) { *out = hi; return hi >= -limit; }
-        if (lo < t) { *out = lo; return lo >= -limit; }
+    if (!p->has_dst || p->std_off == p->dst_off) return false;
+    year = ztp_tz_year_of(t + p->std_off);
+    n = ztp_tz_rule_events(p, year - ZTP_TZ_EVENT_YEARS + 2, year + 1, ev);
+    for (int i = n - 1; i >= 0; i--) {
+        if (ev[i].t >= t || (i + 1 < n && ev[i].t == ev[i + 1].t)) continue;
+        if (ztp_tz_rule_changes(p, ev, n, ev[i].t)) {
+            *out = ev[i].t;
+            return *out >= -limit;
+        }
     }
     return false;
 }
