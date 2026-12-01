@@ -1,0 +1,9 @@
+Rule	R	1981	max	-	Mar	lastSun	 1:00u	1:00	S
+Rule	R	1981	max	-	Oct	lastSun	 1:00u	0	-
+Zone	Test/Simple	1:00	R	CE%sT
+Rule	Q	1981	max	-	Oct	lastSun	 2:00	1:00	S
+Rule	Q	1982	max	-	Mar	lastSun	 3:00	0	-
+Zone	Test/South	-3:00	Q	-03/-02
+Zone	Test/Fixed	5:45	-	+0545
+Zone	Test/Late	1:00	-	CET	2030 Mar 31 1:00u
+			1:00	R	CE%sT

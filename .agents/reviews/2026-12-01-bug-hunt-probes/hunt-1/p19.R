@@ -1,0 +1,3 @@
+source("setup.R")
+for (mk in list(function() plain_date(c("2026-03-07","2026-03-08")), function() plain_time(c("12:00","13:00")), function() plain_date_time(c("2026-03-07T12:00","2026-03-08T12:00")), function() plain_year_month(c("2026-03","2026-04")), function() plain_month_day(c("03-07","03-08")), function() instant(c("2026-03-07T12:00Z","2026-03-08T12:00Z")), function() zoned_date_time(c("2026-03-07T12:00[UTC]","2026-03-08T12:00[UTC]")), function() duration(c("P1D","P2D"))))
+  for (v in list(NA_character_, NA_real_, NA_integer_, NA_complex_)) { x <- mk(); r <- tryCatch({x[1] <- v; paste(typeof(unclass(x)), paste(format(x), collapse=" "))}, error=function(e) paste("ERR", conditionMessage(e))); cat(class(x)[1], "<-", typeof(v), ":", r, "\n") }
