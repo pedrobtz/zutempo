@@ -838,3 +838,30 @@ test_that("unique() and duplicated() agree on zoned values (#153)", {
   skip_if_not_installed("vctrs")
   expect_identical(unique(x), vctrs::vec_unique(x))
 })
+
+test_that("a zoned column survives a data frame growing by rows (#156)", {
+  z <- zoned_date_time(c(
+    "2026-03-07T12:00[UTC]",
+    "2026-03-07T12:00[Asia/Tokyo]",
+    NA
+  ))
+  dz <- data.frame(z = z, k = 1:3)
+  # Base R lengthens the bare vector and puts the old attributes back, so
+  # the zone codes are one short; the new elements are all NA.
+  dz[4, "k"] <- 5L
+  expect_identical(format(dz$z), c(format(z), NA))
+  expect_identical(dz$z[1:4], c(z, zoned_date_time(NA)))
+  dz[5, ] <- dz[1, ]
+  expect_identical(dz$z[5], z[1])
+  expect_identical(format(dz$z[2]), format(z[2]))
+  # A missing code for an instant that is not NA is still refused.
+  instants <- unclass(z)
+  attributes(instants) <- NULL
+  bad <- structure(
+    c(instants, instants[1]),
+    zone = attr(z, "zone"),
+    zones = attr(z, "zones"),
+    class = class(z)
+  )
+  expect_error(format(bad), class = "zutempo_type_error")
+})

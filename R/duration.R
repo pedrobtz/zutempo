@@ -21,6 +21,15 @@
 #'   years, months or weeks.
 #' @return A `duration()` vector; `duration_compare()` returns an integer
 #'   vector of -1, 0 and 1.
+#' @section In data frames:
+#' A `duration()` is a list of ten fields, so base R's data frame code,
+#' which treats a list column as something other than a vector, does not
+#' reach it everywhere. `na.omit()` keeps rows with a missing duration,
+#' `complete.cases()` fails, and growing a data frame by assigning past its
+#' last row (`df[n + 1, ] <- ...`) or assigning one duration into a cell
+#' (`df[i, "d"] <- ...`) is an error. Use `df[!is.na(df$d), ]`, `rbind()`
+#' and `df$d[i] <- ...` instead; tibbles and the vctrs-based tools handle
+#' a duration column as one vector.
 #' @examples
 #' duration("P1Y2M3DT4H5M6.789S")
 #' duration(hours = 25)

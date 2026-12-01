@@ -203,6 +203,17 @@ ztp_zdt_instant <- function(x) {
 ztp_zdt_codes <- function(x) {
   codes <- attr(x, "zone", exact = TRUE)
   zones <- attr(x, "zones", exact = TRUE)
+  # Base R grows a data frame column by lengthening the bare vector and
+  # putting its old attributes back (xpdrows.data.frame), so the codes
+  # fall short by the new elements, which are all NA. Those codes are
+  # unambiguous: NA (#156).
+  n <- length(x)
+  if (is.integer(codes) && length(codes) < n) {
+    extra <- seq.int(length(codes) + 1L, n)
+    if (all(is.na(unclass(x)[extra]))) {
+      codes <- c(codes, rep(NA_integer_, length(extra)))
+    }
+  }
   # A value no constructor made (an attribute dropped or kept at the wrong
   # length by another package's code) is refused rather than misread.
   ok <- is.integer(codes) &&
