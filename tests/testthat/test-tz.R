@@ -749,3 +749,241 @@ test_that("with no database anywhere, named zones are tz errors and UTC works", 
     "2026-07-01T16:00:00+00:00"
   )
 })
+
+test_that("GMT, Etc/GMT, Greenwich and the other UTC names equal UTC (#160)", {
+  # GetAvailableNamedTimeZoneIdentifier maps the primaries Etc/UTC,
+  # Etc/GMT and GMT to UTC, so every link to them equals UTC too. Equality
+  # reads the link table, not the files, so a database of copies of the UTC
+  # fixture under every name will do: Debian's tzdata leaves most of these
+  # names to tzdata-legacy, which the machine may not have.
+  utc_names <- c(
+    "UTC",
+    "Etc/UTC",
+    "Etc/GMT",
+    "GMT",
+    "Greenwich",
+    "Etc/Greenwich",
+    "GMT0",
+    "GMT+0",
+    "GMT-0",
+    "Etc/GMT0",
+    "Etc/GMT+0",
+    "Etc/GMT-0",
+    "Etc/UCT",
+    "UCT",
+    "Etc/Universal",
+    "Universal",
+    "Etc/Zulu",
+    "Zulu"
+  )
+  others <- c("Etc/GMT+1", "Europe/London")
+  dir <- file.path(withr::local_tempdir(), "zoneinfo")
+  dir.create(file.path(dir, "Etc"), recursive = TRUE)
+  dir.create(file.path(dir, "Europe"))
+  utc <- file.path(tz_fixture_dir("slim"), "UTC")
+  for (name in c(utc_names, others)) {
+    file.copy(utc, file.path(dir, name))
+  }
+  with_tzdir(dir, {
+    u <- zoned_date_time("2026-01-01T00:00[UTC]")
+    for (name in utc_names) {
+      z <- temporal_with_time_zone(u, name)
+      expect_true(temporal_equals(u, z), label = name)
+      expect_identical(
+        temporal_until(
+          u,
+          temporal_add(z, duration(days = 59)),
+          largest_unit = "day"
+        ),
+        duration(days = 59),
+        label = name
+      )
+    }
+    for (name in others) {
+      expect_false(
+        temporal_equals(u, temporal_with_time_zone(u, name)),
+        label = name
+      )
+    }
+  })
+})
+
+test_that("a fold is found when an offset lasts less than a day (#161)", {
+  # UTC, then +03:00 from 00:00Z to 06:00Z, then UTC again. Local 07:00 is
+  # 04:00Z under +03:00 and 07:00Z under +00:00. The offsets a day either
+  # side and at the local time are all +00:00, so a search that probes only
+  # those misses the +03:00 candidate.
+  t0 <- as.numeric(as.POSIXct("2001-09-09 00:00:00", tz = "UTC"))
+  dir <- file.path(withr::local_tempdir(), "zoneinfo")
+  dir.create(file.path(dir, "Test"), recursive = TRUE)
+  writeBin(
+    tzif_v1_transitions(
+      times = t0 + c(0, 6 * 3600),
+      idx = c(1L, 0L),
+      utoffs = c(0, 3 * 3600)
+    ),
+    file.path(dir, "Test", "Short")
+  )
+  with_tzdir(dir, {
+    s <- "2001-09-09T07:00[Test/Short]"
+    expect_identical(
+      format(zoned_date_time(s, disambiguation = "earlier")),
+      "2001-09-09T07:00:00+03:00[Test/Short]"
+    )
+    expect_identical(
+      format(zoned_date_time(s, disambiguation = "compatible")),
+      "2001-09-09T07:00:00+03:00[Test/Short]"
+    )
+    expect_identical(
+      format(zoned_date_time(s, disambiguation = "later")),
+      "2001-09-09T07:00:00+00:00[Test/Short]"
+    )
+    expect_error(
+      zoned_date_time(s, disambiguation = "reject"),
+      class = "zutempo_range_error"
+    )
+    # The instant at 04:00Z formats as 07:00+03:00 and reads back.
+    z <- temporal_to_zoned_date_time_iso(
+      instant("2001-09-09T04:00Z"),
+      "Test/Short"
+    )
+    expect_identical(zoned_date_time(format(z)), z)
+  })
+})
+
+test_that("a footer on permanent DST reports no transitions (#162)", {
+  # zic writes permanent DST as a rule whose standard time lasts no time
+  # at all: DST starts on 1 January at 00:00 and ends on 31 December at
+  # 23:00 DST, the same instant. Its offset is -04:00 throughout.
+  dir <- file.path(withr::local_tempdir(), "zoneinfo")
+  dir.create(file.path(dir, "Test"), recursive = TRUE)
+  writeBin(
+    tzif_footer("XXX3EDT4,0/0,J365/23", utoff = -4 * 3600),
+    file.path(dir, "Test", "Perm")
+  )
+  with_tzdir(dir, {
+    z <- zoned_date_time("2030-06-01T00:00[Test/Perm]")
+    expect_true(is.na(temporal_get_time_zone_transition(z, "next")))
+    expect_true(is.na(temporal_get_time_zone_transition(z, "previous")))
+    at <- instant(c(
+      "2030-12-31T23:59:59Z",
+      "2031-01-01T03:00:00Z",
+      "2031-01-01T03:00:01Z",
+      "2031-06-01T00:00:00Z"
+    ))
+    expect_identical(
+      offset(temporal_to_zoned_date_time_iso(at, "Test/Perm")),
+      rep("-04:00", 4)
+    )
+  })
+})
+
+test_that("a footer whose DST ends in the next year agrees with its transitions (#163)", {
+  # Zero-based day 365 is 1 January of the next year in a non-leap year:
+  # DST from 1 January 02:00 EST to 1 January 02:00 EDT of the next year,
+  # so standard time lasts from 06:00Z to 07:00Z on 1 January.
+  dir <- file.path(withr::local_tempdir(), "zoneinfo")
+  dir.create(file.path(dir, "Test"), recursive = TRUE)
+  writeBin(
+    tzif_footer("EST5EDT,0,365", utoff = -5 * 3600),
+    file.path(dir, "Test", "Wrap")
+  )
+  with_tzdir(dir, {
+    at <- instant(c(
+      "2027-01-01T05:00:00Z",
+      "2027-01-01T05:59:59Z",
+      "2027-01-01T06:00:00Z",
+      "2027-01-01T06:59:59Z",
+      "2027-01-01T07:00:00Z"
+    ))
+    z <- temporal_to_zoned_date_time_iso(at, "Test/Wrap")
+    expect_identical(
+      offset(z),
+      c("-04:00", "-04:00", "-05:00", "-05:00", "-04:00")
+    )
+    nxt <- temporal_get_time_zone_transition(z[1], "next")
+    expect_identical(
+      temporal_to_instant(nxt),
+      instant("2027-01-01T06:00:00Z")
+    )
+    expect_identical(
+      temporal_to_instant(temporal_get_time_zone_transition(nxt, "next")),
+      instant("2027-01-01T07:00:00Z")
+    )
+  })
+})
+
+test_that("database trouble raises classed errors that name the zone (#164)", {
+  src <- tz_fixture_dir("slim")
+  dir <- file.path(withr::local_tempdir(), "zoneinfo")
+  dir.create(file.path(dir, "Europe"), recursive = TRUE)
+  file.copy(file.path(src, "Europe", "Lisbon"), file.path(dir, "Europe"))
+  file.copy(
+    file.path(src, "Europe", "Lisbon"),
+    file.path(dir, "Europe", "Gone")
+  )
+  with_tzdir(dir, {
+    # The index is built, then the file goes.
+    expect_identical(
+      time_zone_id(zoned_date_time("2026-01-01T00:00[Europe/Lisbon]")),
+      "Europe/Lisbon"
+    )
+    unlink(file.path(dir, "Europe", "Gone"))
+    expect_error(
+      zoned_date_time("2026-01-01T00:00[Europe/Gone]"),
+      class = "zutempo_tz_error"
+    )
+    writeBin(as.raw(1:10), file.path(dir, "Europe", "Gone"))
+    expect_error(
+      zoned_date_time(c(
+        "2026-01-01T00:00[UTC]",
+        "2026-01-01T00:00[Europe/Gone]"
+      )),
+      "Europe/Gone",
+      class = "zutempo_tz_error"
+    )
+  })
+  for (bad in list(character(), c("a", "b"), NA_character_, 1, TRUE)) {
+    withr::local_options(zutempo.tzdir = bad)
+    zutempo_tz_reset()
+    expect_error(
+      zoned_date_time("2026-01-01T00:00[Europe/Lisbon]"),
+      class = "zutempo_type_error"
+    )
+  }
+  withr::local_options(zutempo.tzdir = NULL)
+  zutempo_tz_reset()
+})
+
+test_that("a 47-byte identifier works on every path; 48 bytes is too long (#136)", {
+  src <- file.path(tz_fixture_dir("slim"), "Europe", "Lisbon")
+  dir <- file.path(withr::local_tempdir(), "zoneinfo")
+  dir.create(file.path(dir, "L"), recursive = TRUE)
+  ids <- vapply(46:48, function(n) paste0("L/", strrep("a", n - 2)), "")
+  for (id in ids) {
+    file.copy(src, file.path(dir, id))
+  }
+  with_tzdir(dir, {
+    for (id in ids[1:2]) {
+      s <- sprintf("2026-01-01T00:00[%s]", id)
+      expect_identical(time_zone_id(zoned_date_time(s)), id, label = id)
+      u <- zoned_date_time("2026-01-01T00:00[UTC]")
+      expect_identical(
+        time_zone_id(temporal_with_time_zone(u, id)),
+        id,
+        label = id
+      )
+      expect_identical(
+        time_zone_id(zoned_date_time(2026, 1, 1, time_zone = id)),
+        id,
+        label = id
+      )
+    }
+    s48 <- sprintf("2026-01-01T00:00[%s]", ids[3])
+    expect_error(zoned_date_time(s48), class = "zutempo_error")
+    expect_error(
+      zoned_date_time(2026, 1, 1, time_zone = ids[3]),
+      class = "zutempo_error"
+    )
+  })
+})

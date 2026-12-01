@@ -129,6 +129,7 @@
 "^built-ins/Temporal/PlainDateTime/argument-convert\.js#75$","R does not convert booleans or strings to numbers as JavaScript's ToNumber does (design 6.9: JavaScript's type coercion has no R counterpart)"
 "^built-ins/Temporal/PlainDateTime/argument-convert\.js#90$","R does not convert booleans or strings to numbers as JavaScript's ToNumber does (design 6.9: JavaScript's type coercion has no R counterpart)"
 "^built-ins/Temporal/PlainDateTime/argument-convert\.js#91$","R does not convert booleans or strings to numbers as JavaScript's ToNumber does (design 6.9: JavaScript's type coercion has no R counterpart)"
+"^built-ins/Temporal/PlainTime/argument-convert\.js#35$","R does not convert booleans or strings to numbers as JavaScript's ToNumber does (design 6.9: JavaScript's type coercion has no R counterpart)"
 "^built-ins/Temporal/PlainDateTime/argument-convert\.js#92$","R does not convert booleans or strings to numbers as JavaScript's ToNumber does (design 6.9: JavaScript's type coercion has no R counterpart)"
 "^built-ins/Temporal/PlainDateTime/argument-convert\.js#93$","R does not convert booleans or strings to numbers as JavaScript's ToNumber does (design 6.9: JavaScript's type coercion has no R counterpart)"
 "^built-ins/Temporal/PlainDateTime/missing-arguments\.js#1$","R requires the argument and raises a type error, where JavaScript passes undefined"

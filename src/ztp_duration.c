@@ -510,16 +510,19 @@ static int ztp_dpeek(const ztp_dcursor *c)
     return c->pos < c->n ? c->s[c->pos] : -1;
 }
 
-/* DecimalDigits as a double, exactly while it fits; more than 20 digits
-   can only be out of range, which the validity check reports. */
+/* DecimalDigits as a double, exactly while it fits; more than 20
+   significant digits can only be out of range, which the validity check
+   reports. Leading zeros are not significant (#168). */
 static bool ztp_dparse_digits(ztp_dcursor *c, double *out, bool *present)
 {
     double v = 0;
-    size_t k = 0;
+    size_t k = 0, significant = 0;
 
     *present = false;
     while (ztp_dpeek(c) >= '0' && ztp_dpeek(c) <= '9') {
-        if (k < 20) v = v * 10 + (ztp_dpeek(c) - '0');
+        int d = ztp_dpeek(c) - '0';
+        if (significant > 0 || d != 0) significant++;
+        if (significant <= 20) v = v * 10 + d;
         else v = HUGE_VAL;
         k++;
         c->pos++;

@@ -17,6 +17,22 @@
       )
     }
   }
+  # match() and %in% read mtfrm() where base R has it: the same key as
+  # unique() and duplicated() (#153).
+  if (exists("mtfrm", envir = baseenv(), inherits = FALSE)) {
+    registerS3method(
+      "mtfrm",
+      "zutempo_zoned_date_time",
+      ztp_zdt_key,
+      envir = baseenv()
+    )
+    registerS3method(
+      "mtfrm",
+      "zutempo_duration",
+      ztp_duration_key,
+      envir = baseenv()
+    )
+  }
   invisible()
 }
 
@@ -110,6 +126,11 @@ ztp_register_vctrs_duration <- function() {
   })
   ztp_s3_register("vctrs::vec_restore", cls, function(x, to, ...) {
     new_duration(lapply(as.list(x), as.double))
+  })
+  # Without it, vctrs orders by the fields' proxy, years first, so PT90M
+  # sorted before PT1H. The key refuses calendar units as sort() does.
+  ztp_s3_register("vctrs::vec_proxy_order", cls, function(x, ...) {
+    vctrs::new_data_frame(ztp_duration_order_key(x))
   })
   ztp_s3_register("vctrs::vec_ptype2", self, function(x, y, ...) new_duration())
   ztp_s3_register("vctrs::vec_cast", self, function(x, to, ...) x)

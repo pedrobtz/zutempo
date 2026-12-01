@@ -11,6 +11,7 @@
 #include "ztp_format.h"
 #include "ztp_relative.h"
 #include "ztp_zoned.h"
+#include "ztp_instant.h"
 
 #include <math.h>
 #include <string.h>
@@ -469,6 +470,39 @@ static ztp_status ztp_r_date_duration_days(ztp_ctx *ctx, size_t idx,
     return ZTP_OK;
 }
 
+/* The order of durations free of calendar units (design 6.5): the time
+   duration with 24-hour days, as whole seconds and nanoseconds in
+   [0, 1e9) with the floor convention. Both parts are exact doubles, since
+   a time duration is below 2^53 seconds, so (seconds, nanoseconds) orders
+   exactly where the total in nanoseconds as a double would not. The R
+   side refuses calendar units first. */
+SEXP ztp_r_duration_order_key(SEXP dur)
+{
+    R_xlen_t n = ztp_r_duration_arg(dur, -1, "x");
+    SEXP out = PROTECT(Rf_allocVector(VECSXP, 2));
+    SEXP sec = Rf_allocVector(REALSXP, n);
+    SEXP ns;
+    double *ps, *pn;
+
+    SET_VECTOR_ELT(out, 0, sec);
+    ns = Rf_allocVector(REALSXP, n);
+    SET_VECTOR_ELT(out, 1, ns);
+    ps = REAL(sec);
+    pn = REAL(ns);
+    for (R_xlen_t i = 0; i < n; i++) {
+        ztp_duration d;
+
+        if (!ztp_r_duration_get(dur, i, &d)) {
+            ps[i] = NA_REAL;
+            pn[i] = NA_REAL;
+            continue;
+        }
+        ztp_epoch_ns_split(ztp_duration_to_internal_24h(&d).time, &ps[i], &pn[i]);
+    }
+    UNPROTECT(1);
+    return out;
+}
+
 SEXP ztp_r_duration_compare(SEXP a, SEXP b, SEXP relative_days, SEXP relative_zoned,
                             SEXP relative_codes, SEXP relative_zones)
 {
@@ -821,6 +855,13 @@ SEXP ztp_r_plain_year_month_add(SEXP ym, SEXP dur, SEXP overflow)
             ztp_time_duration_sign(internal.time) != 0) {
             ztp_fail(&ctx, ZTP_ERR_RANGE, idx,
                      "only years and months can be added to a PlainYearMonth");
+            ztp_r_raise(&ctx);
+        }
+        /* CalendarDateFromFields of the first of the month: -271821-04-01
+           is before the earliest date, whatever is added to it (#166). */
+        if (!ztp_iso_date_within_limits(ztp_r_year_month_first_day(year, month))) {
+            ztp_fail(&ctx, ZTP_ERR_RANGE, idx,
+                     "the first day of the month is outside the range of a PlainDate");
             ztp_r_raise(&ctx);
         }
         if (ztp_calendar_date_add(&ctx, idx, ztp_r_year_month_first_day(year, month), &internal.date,

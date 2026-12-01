@@ -469,6 +469,12 @@ SEXP ztp_r_zoned_until(SEXP x1, SEXP codes1, SEXP zones1, SEXP x2, SEXP codes2, 
                          "the two values must be in the same time zone to difference them in days or larger units");
                 ztp_r_raise(&ctx);
             }
+            /* DifferenceTemporalZonedDateTime: equal instants are the zero
+               duration, before any rounding (#167). */
+            if (zuf_i128_cmp(a, b) == 0) {
+                ztp_r_zoned_dur_put(out, i, &(ztp_duration){0});
+                continue;
+            }
             result_largest = ZTP_UNIT_HOUR;
         }
         if (ztp_difference_zoned_rounded(&ctx, (size_t)i + 1, a, b, za, largest_unit, inc,

@@ -90,6 +90,7 @@ static const R_CallMethodDef call_methods[] = {
     {"ztp_r_duration_round", (DL_FUNC)&ztp_r_duration_round, 10},
     {"ztp_r_duration_total", (DL_FUNC)&ztp_r_duration_total, 6},
     {"ztp_r_duration_compare", (DL_FUNC)&ztp_r_duration_compare, 6},
+    {"ztp_r_duration_order_key", (DL_FUNC)&ztp_r_duration_order_key, 1},
     {"ztp_r_plain_date_add", (DL_FUNC)&ztp_r_plain_date_add, 3},
     {"ztp_r_plain_date_until", (DL_FUNC)&ztp_r_plain_date_until, 6},
     {"ztp_r_plain_time_add", (DL_FUNC)&ztp_r_plain_time_add, 2},

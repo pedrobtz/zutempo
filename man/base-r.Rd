@@ -90,8 +90,10 @@ whole-hour offset becomes its \code{Etc/GMT} zone, from \code{+14:00}
 \item \code{zoned_date_time()} to \code{POSIXlt}: the fields in each element's own
 zone, with its offset in \code{gmtoff}; the seconds lose precision as
 above. The \code{tzone} is chosen as for \code{POSIXct}, so a vector mixing
-zones gets \code{"UTC"} with fields that are not in UTC. Such a \code{POSIXlt}
-does not round-trip: base R reads the fields in its \code{tzone}, so
+zones, or a fixed offset that is not a whole hour (\code{+05:30}, and
+\code{-13:00} or \code{+15:00}, which have no \code{Etc/GMT} zone), gets \code{"UTC"}
+with fields that are not in UTC. Such a \code{POSIXlt} does not
+round-trip: base R reads the fields in its \code{tzone}, so
 \code{as.POSIXct()} of it can move each element by its offset. Convert with
 \code{as.POSIXct()} instead, or give \code{tz} to put every element in one
 zone.

@@ -137,6 +137,38 @@ test_that("accessors fall back to the function they mask", {
   expect_identical(zutempo::year(plain_date("2026-01-31")), 2026L)
 })
 
+test_that("accessors fall back to a masked S3 generic without recursing (#151)", {
+  # lubridate's year() is a generic with its own methods. Called from
+  # inside zutempo, its dispatch found zutempo's year.default first and
+  # recursed until the C stack overflowed.
+  env <- new.env(parent = globalenv())
+  env$year <- function(x) UseMethod("year")
+  environment(env$year) <- env
+  # A methods table, as a package namespace has: S3 lookup skips the
+  # attached environments between the global and base environments.
+  env$.packageName <- "zutempo_generic"
+  env$.__S3MethodsTable__. <- new.env(parent = baseenv())
+  method <- function(x) "their year"
+  environment(method) <- env
+  assign("year.Date", method, envir = env$.__S3MethodsTable__.)
+  attach(env, name = "local:zutempo_generic", warn.conflicts = FALSE)
+  withr::defer(detach("local:zutempo_generic"))
+  expect_identical(zutempo::year(as.Date("2026-03-07")), "their year")
+  expect_error(zutempo::year("2026-03-07"), "no applicable method")
+  expect_identical(zutempo::year(plain_date("2026-01-31")), 2026L)
+})
+
+test_that("months() on a base object gives base R's error (#151)", {
+  # base::months() is a generic too: zutempo's default reached it and its
+  # dispatch came back to zutempo's default.
+  expect_error(zutempo::months(1), "no applicable method")
+  expect_error(
+    zutempo::months(as.difftime(1, units = "days")),
+    "no applicable method"
+  )
+  expect_identical(zutempo::months(as.Date("2026-03-07")), "March")
+})
+
 test_that("instants print and convert to character", {
   x <- instant(c("2026-01-31T12:30Z", NA))
   expect_identical(as.character(x), c("2026-01-31T12:30:00Z", NA))
@@ -189,4 +221,128 @@ test_that("an accessor does not fall back to its own generic", {
     zutempo::year(structure(1, class = "zutempo_nothing")),
     class = "zutempo_type_error"
   )
+})
+
+test_that("assigning a typed NA keeps the class's storage (#154)", {
+  values <- list(
+    plain_date = plain_date(c("2026-03-07", "2026-03-08")),
+    plain_time = plain_time(c("12:00", "13:00")),
+    plain_date_time = plain_date_time(c(
+      "2026-03-07T12:00",
+      "2026-03-08T13:00"
+    )),
+    plain_year_month = plain_year_month(c("2026-03", "2026-04")),
+    plain_month_day = plain_month_day(c("03-07", "03-08")),
+    instant = instant(c("2026-03-07T12:00Z", "2026-03-08T13:00Z"))
+  )
+  nas <- list(NA, NA_integer_, NA_real_, NA_character_, NA_complex_)
+  for (name in names(values)) {
+    x <- values[[name]]
+    for (na in nas) {
+      y <- x
+      y[1] <- na
+      expect_identical(typeof(unclass(y)), typeof(unclass(x)), label = name)
+      expect_identical(is.na(y), c(TRUE, FALSE), label = name)
+      expect_identical(y[2], x[2], label = name)
+      z <- x
+      z[[2]] <- na
+      expect_identical(is.na(z), c(FALSE, TRUE), label = name)
+      expect_identical(typeof(unclass(z)), typeof(unclass(x)), label = name)
+    }
+    expect_error(
+      {
+        y <- x
+        y[1] <- list(NA)
+      },
+      class = "zutempo_type_error"
+    )
+  }
+})
+
+test_that("constructors refuse fields beside a value they would ignore (#155)", {
+  with_tzdir(tz_fixture_dir("slim"), {
+    e <- "zutempo_type_error"
+    expect_error(duration("P1D", days = 5), class = e)
+    expect_error(duration(duration("P1D"), 5), class = e)
+    expect_error(
+      duration(as.difftime(1, units = "secs"), months = 1),
+      class = e
+    )
+    expect_error(plain_time("12:00", minute = 30), class = e)
+    expect_error(plain_time(plain_time("12:00"), 1), class = e)
+    expect_error(plain_date_time("2026-03-07T12:00", hour = 5), class = e)
+    expect_error(plain_date_time(as.Date("2026-03-07"), hour = 5), class = e)
+    expect_error(
+      plain_date_time(plain_date("2026-03-07"), nanosecond = 5),
+      class = e
+    )
+    ct <- as.POSIXct("2026-03-07 12:00", tz = "UTC")
+    expect_error(plain_date_time(ct, hour = 1), class = e)
+    expect_error(zoned_date_time(ct, hour = 5), class = e)
+    expect_error(zoned_date_time(ct, offset_string = "+01:00"), class = e)
+    expect_error(zoned_date_time("2026-03-07T12:00[UTC]", hour = 5), class = e)
+    expect_error(
+      zoned_date_time("2026-03-07T12:00[UTC]", offset_string = "+05:00"),
+      class = e
+    )
+    z <- zoned_date_time("2026-03-07T12:00[UTC]")
+    expect_error(zoned_date_time(z, time_zone = "Asia/Tokyo"), class = e)
+    expect_error(zoned_date_time(z, minute = 1), class = e)
+    # Options and the arguments the value uses are still accepted.
+    expect_identical(duration("P1D"), duration(days = 1))
+    expect_identical(
+      zoned_date_time(ct, time_zone = "Asia/Tokyo"),
+      temporal_with_time_zone(zoned_date_time(ct), "Asia/Tokyo")
+    )
+    expect_identical(plain_time("12:00", overflow = "reject"), plain_time(12))
+    expect_identical(
+      zoned_date_time("2026-03-07T12:00+00:00[Europe/Lisbon]", offset = "use"),
+      zoned_date_time("2026-03-07T12:00[Europe/Lisbon]")
+    )
+  })
+})
+
+test_that("a NULL field in temporal_with() is a type error on every type (#169)", {
+  values <- list(
+    list(plain_date("2026-03-07"), "year"),
+    list(plain_time("12:00"), "millisecond"),
+    list(plain_date_time("2026-03-07T12:00"), "hour"),
+    list(plain_year_month("2026-03"), "year"),
+    list(plain_month_day("03-07"), "day"),
+    list(zoned_date_time("2026-03-07T12:00[UTC]"), "hour"),
+    list(duration("PT1H"), "years")
+  )
+  for (v in values) {
+    args <- stats::setNames(list(NULL), v[[2]])
+    expect_error(
+      do.call(temporal_with, c(list(v[[1]]), args)),
+      class = "zutempo_type_error",
+      label = class(v[[1]])[1L]
+    )
+  }
+})
+
+test_that("accessors return their documented type at length 0 and for NA (#169)", {
+  expect_identical(month_code(plain_date(character())), character())
+  expect_identical(month_code(plain_year_month(character())), character())
+  expect_identical(month_code(plain_month_day(character())), character())
+  expect_identical(days_in_year(plain_year_month(NA)), NA_integer_)
+  expect_identical(days_in_year(plain_year_month("2024-01")), 366L)
+})
+
+test_that("names on a zoned_date_time() are refused, not lost (#169)", {
+  z <- zoned_date_time(c("2026-03-07T12:00[UTC]", "2026-03-08T12:00[UTC]"))
+  y <- z
+  expect_error(names(y) <- c("p", "q"), class = "zutempo_type_error")
+  expect_identical(y, z)
+  names(y) <- NULL
+  expect_identical(y, z)
+})
+
+test_that("the parse_errors attribute is dropped when the value changes (#169)", {
+  r <- zutempo_parse(c("2026-03-07", "x"), "plain_date")
+  expect_identical(nrow(zutempo_parse_errors(r)), 1L)
+  # Changed, it is no longer a value zutempo_parse() returned.
+  r[2] <- plain_date("2026-01-01")
+  expect_null(zutempo_parse_errors(r))
 })

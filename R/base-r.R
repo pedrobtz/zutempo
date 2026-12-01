@@ -29,8 +29,10 @@
 #' * `zoned_date_time()` to `POSIXlt`: the fields in each element's own
 #'   zone, with its offset in `gmtoff`; the seconds lose precision as
 #'   above. The `tzone` is chosen as for `POSIXct`, so a vector mixing
-#'   zones gets `"UTC"` with fields that are not in UTC. Such a `POSIXlt`
-#'   does not round-trip: base R reads the fields in its `tzone`, so
+#'   zones, or a fixed offset that is not a whole hour (`+05:30`, and
+#'   `-13:00` or `+15:00`, which have no `Etc/GMT` zone), gets `"UTC"`
+#'   with fields that are not in UTC. Such a `POSIXlt` does not
+#'   round-trip: base R reads the fields in its `tzone`, so
 #'   `as.POSIXct()` of it can move each element by its offset. Convert with
 #'   `as.POSIXct()` instead, or give `tz` to put every element in one
 #'   zone.
@@ -312,11 +314,13 @@ ztp_plain_date_from_date <- function(x) {
 # `time_zone`, else the tzone attribute, else the system zone.
 ztp_zoned_from_posix <- function(x, time_zone = NULL) {
   x <- as.POSIXct(x)
+  # Only an absent time_zone falls back to the tzone attribute and then the
+  # system zone; a given one is validated like any other (#159).
   if (is.null(time_zone)) {
     time_zone <- attr(x, "tzone", exact = TRUE)[1L]
-  }
-  if (is.null(time_zone) || is.na(time_zone) || !nzchar(time_zone)) {
-    time_zone <- now_time_zone_id()
+    if (is.null(time_zone) || is.na(time_zone) || !nzchar(time_zone)) {
+      time_zone <- now_time_zone_id()
+    }
   }
   temporal_to_zoned_date_time_iso(instant(x), time_zone)
 }

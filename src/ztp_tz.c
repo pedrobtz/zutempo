@@ -244,17 +244,72 @@ static int32_t ztp_tz_year_of(int64_t t)
     return d.year;
 }
 
-/* Whether the footer rule puts epoch second t in DST. */
+/* The rule's boundaries from year y0 to year y1, in time order: a DST
+   start (start = 1) or end (start = 0) at a UTC second. Where an end and a
+   start fall on the same second, the end comes first, so a standard time
+   of no length (zic's permanent DST, "XXX3EDT4,0/0,J365/23") leaves DST in
+   force. */
+typedef struct {
+    int64_t t;
+    int start;
+} ztp_tz_event;
+
+enum { ZTP_TZ_EVENT_YEARS = 5 };
+
+static int ztp_tz_rule_events(const ztp_tz_posix *p, int32_t y0, int32_t y1,
+                              ztp_tz_event *ev)
+{
+    int n = 0;
+
+    for (int32_t y = y0; y <= y1; y++) {
+        int64_t start, end;
+        ztp_tz_rule_year(p, y, &start, &end);
+        ev[n].t = end;
+        ev[n++].start = 0;
+        ev[n].t = start;
+        ev[n++].start = 1;
+    }
+    for (int i = 1; i < n; i++) {
+        ztp_tz_event e = ev[i];
+        int k = i - 1;
+        while (k >= 0 && (ev[k].t > e.t || (ev[k].t == e.t && ev[k].start > e.start))) {
+            ev[k + 1] = ev[k];
+            k--;
+        }
+        ev[k + 1] = e;
+    }
+    return n;
+}
+
+/* Whether DST is in force just after the last event before t (strict) or
+   at or before t (inclusive); false with *found unset when no event is. */
+static bool ztp_tz_events_dst(const ztp_tz_event *ev, int n, int64_t t, bool inclusive,
+                              bool *found)
+{
+    bool dst = false;
+
+    *found = false;
+    for (int i = 0; i < n; i++) {
+        if (inclusive ? ev[i].t > t : ev[i].t >= t) break;
+        dst = ev[i].start != 0;
+        *found = true;
+    }
+    return dst;
+}
+
+/* Whether the footer rule puts epoch second t in DST: the last boundary at
+   or before t decides, looking a year either side, so a DST end that falls
+   in the next calendar year (zero-based day 365) is seen (#163). */
 static bool ztp_tz_rule_in_dst(const ztp_tz_posix *p, int64_t t)
 {
+    ztp_tz_event ev[2 * 3];
     int32_t year;
-    int64_t start, end;
+    bool found, dst;
 
     if (!p->has_dst) return false;
     year = ztp_tz_year_of(t + p->std_off);
-    ztp_tz_rule_year(p, year, &start, &end);
-    if (start < end) return t >= start && t < end;         /* northern */
-    return t < end || t >= start;                           /* southern */
+    dst = ztp_tz_events_dst(ev, ztp_tz_rule_events(p, year - 1, year + 1, ev), t, true, &found);
+    return found && dst;
 }
 
 /* --- TZif --------------------------------------------------------------- */
@@ -452,37 +507,58 @@ bool ztp_tz_last_explicit(const ztp_tz_data *d, int64_t *out)
 }
 
 /* The rule's transitions near t: the smallest one strictly after t, or
-   the largest strictly before it. */
+   the largest strictly before it. A boundary is a transition only where
+   the state changes across it and the two offsets differ, so permanent
+   DST, whose boundaries change nothing, has none (#162). The rule repeats
+   every year, so a span of several years without one has none at all. */
+static bool ztp_tz_rule_changes(const ztp_tz_posix *p, const ztp_tz_event *ev, int n,
+                                int64_t t)
+{
+    bool before_found, after_found;
+    bool before = ztp_tz_events_dst(ev, n, t, false, &before_found);
+    bool after = ztp_tz_events_dst(ev, n, t, true, &after_found);
+
+    /* The window must reach past t as well as before it: the boundary
+       that cancels t's (the next year's start at the same second) may be
+       just outside it. */
+    if (n == 0 || ev[n - 1].t <= t) return false;
+    return before_found && after_found && before != after && p->std_off != p->dst_off;
+}
+
 static bool ztp_tz_rule_next(const ztp_tz_posix *p, int64_t t, int64_t limit, int64_t *out)
 {
+    ztp_tz_event ev[2 * ZTP_TZ_EVENT_YEARS];
     int32_t year;
+    int n;
 
-    if (!p->has_dst) return false;
-    year = ztp_tz_year_of(t + p->std_off) - 1;
-    for (int k = 0; k < 4; k++, year++) {
-        int64_t start, end, lo, hi;
-        ztp_tz_rule_year(p, year, &start, &end);
-        lo = start < end ? start : end;
-        hi = start < end ? end : start;
-        if (lo > t) { *out = lo; return lo <= limit; }
-        if (hi > t) { *out = hi; return hi <= limit; }
+    if (!p->has_dst || p->std_off == p->dst_off) return false;
+    year = ztp_tz_year_of(t + p->std_off);
+    n = ztp_tz_rule_events(p, year - 1, year + ZTP_TZ_EVENT_YEARS - 2, ev);
+    for (int i = 0; i < n; i++) {
+        if (ev[i].t <= t || (i > 0 && ev[i].t == ev[i - 1].t)) continue;
+        if (ztp_tz_rule_changes(p, ev, n, ev[i].t)) {
+            *out = ev[i].t;
+            return *out <= limit;
+        }
     }
     return false;
 }
 
 static bool ztp_tz_rule_previous(const ztp_tz_posix *p, int64_t t, int64_t limit, int64_t *out)
 {
+    ztp_tz_event ev[2 * ZTP_TZ_EVENT_YEARS];
     int32_t year;
+    int n;
 
-    if (!p->has_dst) return false;
-    year = ztp_tz_year_of(t + p->std_off) + 1;
-    for (int k = 0; k < 4; k++, year--) {
-        int64_t start, end, lo, hi;
-        ztp_tz_rule_year(p, year, &start, &end);
-        lo = start < end ? start : end;
-        hi = start < end ? end : start;
-        if (hi < t) { *out = hi; return hi >= -limit; }
-        if (lo < t) { *out = lo; return lo >= -limit; }
+    if (!p->has_dst || p->std_off == p->dst_off) return false;
+    year = ztp_tz_year_of(t + p->std_off);
+    n = ztp_tz_rule_events(p, year - ZTP_TZ_EVENT_YEARS + 2, year + 1, ev);
+    for (int i = n - 1; i >= 0; i--) {
+        if (ev[i].t >= t || (i + 1 < n && ev[i].t == ev[i + 1].t)) continue;
+        if (ztp_tz_rule_changes(p, ev, n, ev[i].t)) {
+            *out = ev[i].t;
+            return *out >= -limit;
+        }
     }
     return false;
 }
@@ -532,53 +608,66 @@ bool ztp_tz_previous_transition(const ztp_tz_data *d, int64_t t, int64_t limit, 
 int ztp_tz_possible_epoch_ns(const ztp_tz_data *d, int32_t day, int64_t ns_of_day,
                              zuf_i128 out[2])
 {
-    /* The offsets in force a day either side of the local time (and at the
-       local time itself) are the only ones that can apply; each gives a
-       candidate that stands when the zone's offset at that instant is the
-       offset assumed. */
+    /* An offset is below a day in magnitude, so every instant whose local
+       time this can be lies within a day either side of it read as UTC.
+       Each offset in force in that window gives a candidate, which stands
+       when the zone's offset at that instant is the offset assumed. The
+       window's offsets are found by walking its transitions: probing a
+       few points missed an offset that lasted less than a day (#161).
+       More than two candidates (a zone that folds twice in a day) keep
+       the earliest and the latest, which is what disambiguation reads. */
+    enum { MAX_OFFSETS = 64 };
     zuf_i128 local = ztp_epoch_ns_of(day, ns_of_day);
     int64_t local_s = (int64_t)day * 86400 + ns_of_day / ZTP_NS_PER_SECOND;
-    int32_t probes[3];
-    int n_probes = 0, n_out = 0;
+    int64_t lo_s = local_s - 86400, hi_s = local_s + 86400, t;
+    int32_t offsets[MAX_OFFSETS];
+    int n_offsets = 0, n_found = 0;
+    zuf_i128 first = local, last = local;
 
-    probes[n_probes++] = ztp_tz_utoff_at(d, local_s - 86400, NULL, NULL);
-    {
-        int32_t o = ztp_tz_utoff_at(d, local_s, NULL, NULL);
+    offsets[n_offsets++] = ztp_tz_utoff_at(d, lo_s, NULL, NULL);
+    t = lo_s;
+    while (n_offsets < MAX_OFFSETS && ztp_tz_next_transition(d, t, hi_s, &t)) {
+        int32_t o = ztp_tz_utoff_at(d, t, NULL, NULL);
         bool seen = false;
-        for (int i = 0; i < n_probes; i++) if (probes[i] == o) seen = true;
-        if (!seen) probes[n_probes++] = o;
+        for (int i = 0; i < n_offsets; i++) if (offsets[i] == o) seen = true;
+        if (!seen) offsets[n_offsets++] = o;
     }
-    {
-        int32_t o = ztp_tz_utoff_at(d, local_s + 86400, NULL, NULL);
-        bool seen = false;
-        for (int i = 0; i < n_probes; i++) if (probes[i] == o) seen = true;
-        if (!seen) probes[n_probes++] = o;
-    }
-    for (int i = 0; i < n_probes; i++) {
-        zuf_i128 candidate = zuf_i128_sub_wrap(local, zuf_i128_mul_i64_i64(probes[i], ZTP_NS_PER_SECOND));
+    for (int i = 0; i < n_offsets; i++) {
+        zuf_i128 candidate = zuf_i128_sub_wrap(local, zuf_i128_mul_i64_i64(offsets[i], ZTP_NS_PER_SECOND));
         zuf_i128 q;
         int64_t r, cand_s;
         zuf_i128_divmod_floor_i64(candidate, ZTP_NS_PER_SECOND, &q, &r);
         zuf_i128_to_i64(q, &cand_s);
-        if (ztp_tz_utoff_at(d, cand_s, NULL, NULL) == probes[i] && n_out < 2) {
-            bool dup = false;
-            for (int k = 0; k < n_out; k++) if (zuf_i128_cmp(out[k], candidate) == 0) dup = true;
-            if (!dup) out[n_out++] = candidate;
-        }
+        if (ztp_tz_utoff_at(d, cand_s, NULL, NULL) != offsets[i]) continue;
+        if (n_found == 0 || zuf_i128_cmp(candidate, first) < 0) first = candidate;
+        if (n_found == 0 || zuf_i128_cmp(candidate, last) > 0) last = candidate;
+        n_found++;
     }
-    /* The probes come in time order, so an ordinary overlap gives the
-       candidates in order too. Three changes of offset within about a day
-       can give them reversed, as the crafted zone of test-tz.R does. */
-    if (n_out == 2 && zuf_i128_cmp(out[0], out[1]) > 0) {
-        zuf_i128 t = out[0];
-        out[0] = out[1];
-        out[1] = t;
-    }
-    return n_out;
+    if (n_found == 0) return 0;
+    out[0] = first;
+    if (zuf_i128_cmp(first, last) == 0) return 1;
+    out[1] = last;
+    return 2;
 }
 
+/* GetAvailableNamedTimeZoneIdentifier's primary: the link's target, then
+   "UTC" for the primaries Etc/UTC, Etc/GMT and GMT, which the
+   specification names UTC (#160). */
 const char *ztp_tz_primary(const char *id)
 {
+    static const char *const utc_names[] = {"Etc/UTC", "Etc/GMT", "GMT"};
     const char *target = ztp_tz_link_target(id);
-    return target ? target : id;
+    const char *primary = target ? target : id;
+
+    for (size_t i = 0; i < sizeof utc_names / sizeof utc_names[0]; i++) {
+        const char *a = primary, *b = utc_names[i];
+        for (;; a++, b++) {
+            int ca = (unsigned char)*a, cb = (unsigned char)*b;
+            if (ca >= 'A' && ca <= 'Z') ca += 'a' - 'A';
+            if (cb >= 'A' && cb <= 'Z') cb += 'a' - 'A';
+            if (ca != cb) break;
+            if (ca == 0) return "UTC";
+        }
+    }
+    return primary;
 }

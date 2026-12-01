@@ -144,3 +144,24 @@ test_that("a difference needs the first of both months to be a date", {
     "P273790Y8M"
   )
 })
+
+test_that("adding to the earliest year-month is a range error (#166)", {
+  # AddDurationToYearMonth reads the first of the month through
+  # CalendarDateFromFields, and -271821-04-01 is before the earliest date.
+  ym <- plain_year_month("-271821-04")
+  for (d in c("P1M", "P1Y", "-P1M", "PT0S")) {
+    expect_error(
+      temporal_add(ym, duration(d)),
+      class = "zutempo_range_error",
+      label = d
+    )
+  }
+  expect_error(
+    temporal_subtract(ym, duration("-P1Y")),
+    class = "zutempo_range_error"
+  )
+  expect_identical(
+    temporal_add(plain_year_month("-271821-05"), duration("P1M")),
+    plain_year_month("-271821-06")
+  )
+})

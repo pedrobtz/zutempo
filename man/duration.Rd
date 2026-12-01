@@ -50,6 +50,18 @@ a list of ten double vectors. All fields share one sign.
 Years, months and weeks are calendar units: operations that need their
 length take \code{relative_to}, a date, and fail without it.
 }
+\section{In data frames}{
+
+A \code{duration()} is a list of ten fields, so base R's data frame code,
+which treats a list column as something other than a vector, does not
+reach it everywhere. \code{na.omit()} keeps rows with a missing duration,
+\code{complete.cases()} fails, and growing a data frame by assigning past its
+last row (\code{df[n + 1, ] <- ...}) or assigning one duration into a cell
+(\code{df[i, "d"] <- ...}) is an error. Use \code{df[!is.na(df$d), ]}, \code{rbind()}
+and \code{df$d[i] <- ...} instead; tibbles and the vctrs-based tools handle
+a duration column as one vector.
+}
+
 \section{Members}{
 
 Every member of \code{Temporal.Duration} in the pinned specification

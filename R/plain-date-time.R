@@ -52,20 +52,34 @@ plain_date_time <- function(
 ) {
   ztp_check_dots_empty(...)
   ov <- ztp_overflow_code(overflow)
+  given <- ztp_given_fields(
+    match.call(),
+    c(
+      "month",
+      "day",
+      "hour",
+      "minute",
+      "second",
+      "millisecond",
+      "microsecond",
+      "nanosecond",
+      "month_code"
+    )
+  )
   if (missing(year)) {
     stop_zutempo("`year` is required", kind = "type")
   }
   if (inherits(year, "zutempo_plain_date_time")) {
-    ztp_check_no_fields(month, day, month_code)
+    ztp_refuse_fields(given, "year")
     return(year)
   }
   if (inherits(year, "zutempo_plain_date")) {
-    ztp_check_no_fields(month, day, month_code)
+    ztp_refuse_fields(given, "year")
     return(temporal_to_plain_date_time(year))
   }
   # ToTemporalDateTime reads a zoned value's wall clock.
   if (inherits(year, "zutempo_zoned_date_time")) {
-    ztp_check_no_fields(month, day, month_code)
+    ztp_refuse_fields(given, "year")
     return(temporal_to_plain_date_time(year))
   }
   if (
@@ -77,15 +91,15 @@ plain_date_time <- function(
     return(plain_date_time(rep(NA_character_, length(year))))
   }
   if (is.character(year)) {
-    ztp_check_no_fields(month, day, month_code)
+    ztp_refuse_fields(given, "year")
     return(new_plain_date_time(.Call(C_ztp_r_plain_date_time_parse, year)))
   }
   if (inherits(year, "POSIXt")) {
-    ztp_check_no_fields(month, day, month_code)
+    ztp_refuse_fields(given, "year")
     return(temporal_to_plain_date_time(zoned_date_time(year)))
   }
   if (inherits(year, "Date")) {
-    ztp_check_no_fields(month, day, month_code)
+    ztp_refuse_fields(given, "year")
     return(temporal_to_plain_date_time(ztp_plain_date_from_date(year)))
   }
   if (!ztp_is_field_like(year)) {

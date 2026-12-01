@@ -104,3 +104,26 @@ test_that("the Math and Complex groups are type errors", {
     expect_error(Re(x), class = "zutempo_type_error")
   }
 })
+
+test_that("diff(), mean() and median() are refused, not run on the storage (#157)", {
+  values <- list(
+    plain_date(c("2026-01-01", "2026-02-02")),
+    plain_time(c("12:00", "13:00")),
+    plain_date_time(c("2026-01-01T12:00", "2026-02-02T13:00")),
+    plain_year_month(c("2026-01", "2026-02")),
+    plain_month_day(c("01-01", "02-02")),
+    instant(c("2026-01-01T00:00Z", "2026-01-02T00:00Z")),
+    zoned_date_time(c("2026-01-01T00:00[UTC]", "2026-01-02T00:00[UTC]")),
+    duration(c("PT1H", "PT2H"))
+  )
+  for (x in values) {
+    label <- class(x)[1L]
+    expect_error(diff(x), class = "zutempo_type_error", label = label)
+    expect_error(mean(x), class = "zutempo_type_error", label = label)
+    expect_error(stats::median(x), class = "zutempo_type_error", label = label)
+  }
+  expect_error(
+    diff(plain_date(c("2026-01-01", "2026-02-02"))),
+    "temporal_since"
+  )
+})

@@ -223,13 +223,15 @@ Design §4 is the reference. The layers, top down:
   needs its own `NEWS.md` entry.
 - **The suite must build and pass with `ZUF_NO_INT128`** as well as with
   `__int128`. CI runs both.
-- **The pinned specification has two steps that cannot be followed
+- **The pinned specification has three steps that cannot be followed
   literally** (recorded in the roadmap under stage 4): `ISODateSurpasses`
   returns false when `months` is 0, which would leave `CalendarDateUntil`'s
-  day loop without an exit, and `ComputeNudgeWindow` takes the origin when
-  `r1` is 0, which drops the larger units of the start duration. The
+  day loop without an exit; `ComputeNudgeWindow` takes the origin when
+  `r1` is 0, which drops the larger units of the start duration; and its
+  `additionalShift` covers years and months only, so a zoned difference
+  ending in a repeated hour falls outside a day or week window (#165). The
   engine does what the reference engines do; `src/ztp_relative.c` comments
-  both places.
+  each place.
 - **A list-backed class needs `names()` to return `NULL`.** The fields are
   the list's names; base R and vctrs read `names()` as element names, and
   `rbind()` and `vec_c()` break without the method. `duration()` is the

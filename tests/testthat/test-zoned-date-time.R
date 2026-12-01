@@ -816,3 +816,104 @@ test_that("an ill-formed zone identifier is reported as one", {
     temporal_with_time_zone(z, "2026-13-01")
   })
 })
+
+test_that("unique() and duplicated() agree on zoned values (#153)", {
+  # The fixtures have both spellings of the link; Debian's tzdata leaves
+  # Asia/Calcutta to tzdata-legacy.
+  with_tzdir(tz_fixture_dir("slim"), {
+    x <- zoned_date_time(c(
+      "2026-03-07T12:00[Asia/Calcutta]",
+      "2026-03-07T12:00[Asia/Kolkata]",
+      "2026-03-07T06:30[UTC]",
+      "2026-03-07T12:00[Asia/Kolkata]",
+      NA,
+      NA
+    ))
+    # One key: the instant and the identifier as written, as vctrs uses.
+    expect_identical(duplicated(x), c(FALSE, FALSE, FALSE, TRUE, FALSE, TRUE))
+    expect_identical(unique(x), x[!duplicated(x)])
+    expect_identical(anyDuplicated(x), 4L)
+    expect_identical(anyDuplicated(x[1:3]), 0L)
+    expect_identical(match(x, x), c(1L, 2L, 3L, 2L, 5L, 5L))
+    expect_identical(x %in% x[2], c(FALSE, TRUE, FALSE, TRUE, FALSE, FALSE))
+    df <- data.frame(z = x[1:3], k = 1:3)
+    expect_identical(nrow(unique(df)), 3L)
+    skip_if_not_installed("vctrs")
+    expect_identical(unique(x), vctrs::vec_unique(x))
+  })
+})
+
+test_that("a zoned column survives a data frame growing by rows (#156)", {
+  with_tzdir(tz_fixture_dir("slim"), {
+    z <- zoned_date_time(c(
+      "2026-03-07T12:00[UTC]",
+      "2026-03-07T12:00[Asia/Tokyo]",
+      NA
+    ))
+    dz <- data.frame(z = z, k = 1:3)
+    # Base R lengthens the bare vector and puts the old attributes back, so
+    # the zone codes are one short; the new elements are all NA.
+    dz[4, "k"] <- 5L
+    expect_identical(format(dz$z), c(format(z), NA))
+    expect_identical(dz$z[1:4], c(z, zoned_date_time(NA)))
+    dz[5, ] <- dz[1, ]
+    expect_identical(dz$z[5], z[1])
+    expect_identical(format(dz$z[2]), format(z[2]))
+    # A missing code for an instant that is not NA is still refused.
+    instants <- unclass(z)
+    attributes(instants) <- NULL
+    bad <- structure(
+      c(instants, instants[1]),
+      zone = attr(z, "zone"),
+      zones = attr(z, "zones"),
+      class = class(z)
+    )
+    expect_error(format(bad), class = "zutempo_type_error")
+  })
+})
+
+test_that("until and since of equal zoned instants are PT0S before rounding (#167)", {
+  skip_without_tzdb()
+  # DifferenceTemporalZonedDateTime returns the zero duration when the
+  # epoch nanoseconds are equal, before RoundRelativeDuration runs.
+  z <- zoned_date_time("2021-06-01T00:00[America/New_York]")
+  mx <- zoned_date_time("+275760-09-13T00:00[UTC]")
+  zero <- duration()
+  expect_identical(
+    temporal_until(
+      z,
+      z,
+      largest_unit = "year",
+      smallest_unit = "year",
+      rounding_increment = 1e6
+    ),
+    zero
+  )
+  expect_identical(
+    temporal_until(
+      z,
+      z,
+      largest_unit = "day",
+      smallest_unit = "day",
+      rounding_increment = 2e8
+    ),
+    zero
+  )
+  expect_identical(
+    temporal_until(mx, mx, largest_unit = "day", smallest_unit = "hour"),
+    zero
+  )
+  expect_identical(
+    temporal_since(mx, mx, largest_unit = "year", smallest_unit = "month"),
+    zero
+  )
+  # Equal instants in different zones still need the same zone for days.
+  expect_error(
+    temporal_until(
+      z,
+      temporal_with_time_zone(z, "Europe/Paris"),
+      largest_unit = "day"
+    ),
+    class = "zutempo_range_error"
+  )
+})

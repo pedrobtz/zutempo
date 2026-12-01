@@ -84,15 +84,33 @@ zoned_date_time <- function(
   dis <- ztp_disambiguation_code(disambiguation)
   off <- ztp_offset_option_code(offset)
   ov <- ztp_overflow_code(overflow)
+  given <- ztp_given_fields(
+    match.call(),
+    c(
+      "month",
+      "day",
+      "hour",
+      "minute",
+      "second",
+      "millisecond",
+      "microsecond",
+      "nanosecond",
+      "month_code",
+      "offset_string"
+    )
+  )
   if (missing(year)) {
     stop_zutempo("`year` is required", kind = "type")
   }
   if (inherits(year, "zutempo_zoned_date_time")) {
-    ztp_check_no_fields(month, day, month_code)
+    ztp_refuse_fields(
+      c(given, if (!is.null(time_zone)) "time_zone"),
+      "year"
+    )
     return(year)
   }
   if (inherits(year, "POSIXt")) {
-    ztp_check_no_fields(month, day, month_code)
+    ztp_refuse_fields(given, "year")
     return(ztp_zoned_from_posix(year, time_zone))
   }
   if (
@@ -104,7 +122,7 @@ zoned_date_time <- function(
     return(zoned_date_time(rep(NA_character_, length(year))))
   }
   if (is.character(year)) {
-    ztp_check_no_fields(month, day, month_code)
+    ztp_refuse_fields(given, "year")
     if (!is.null(time_zone)) {
       stop_zutempo(
         paste(
@@ -185,6 +203,17 @@ ztp_zdt_instant <- function(x) {
 ztp_zdt_codes <- function(x) {
   codes <- attr(x, "zone", exact = TRUE)
   zones <- attr(x, "zones", exact = TRUE)
+  # Base R grows a data frame column by lengthening the bare vector and
+  # putting its old attributes back (xpdrows.data.frame), so the codes
+  # fall short by the new elements, which are all NA. Those codes are
+  # unambiguous: NA (#156).
+  n <- length(x)
+  if (is.integer(codes) && length(codes) < n) {
+    extra <- seq.int(length(codes) + 1L, n)
+    if (all(is.na(unclass(x)[extra]))) {
+      codes <- c(codes, rep(NA_integer_, length(extra)))
+    }
+  }
   # A value no constructor made (an attribute dropped or kept at the wrong
   # length by another package's code) is refused rather than misread.
   ok <- is.integer(codes) &&
@@ -876,6 +905,17 @@ ztp_zdt_assign <- function(x, i, value) {
   ztp_zoned_build(z, ids)
 }
 
+# Element names would not survive `[` or c(), which rebuild the vector
+# from its instants and zones (#169), so they are refused as a duration's
+# are.
+#' @export
+`names<-.zutempo_zoned_date_time` <- function(x, value) {
+  if (!is.null(value)) {
+    stop_zutempo("a zoned_date_time() cannot have names", kind = "type")
+  }
+  x
+}
+
 #' @export
 `[<-.zutempo_zoned_date_time` <- function(x, i, value) {
   ztp_zdt_assign(x, i, value)
@@ -912,10 +952,36 @@ rep.zutempo_zoned_date_time <- function(x, ...) {
   x[idx]
 }
 
+# One key for unique(), duplicated(), anyDuplicated() and match(): the
+# instant, exactly, and the identifier as written, as vctrs's proxy has
+# them. Links such as Asia/Calcutta and Asia/Kolkata are two keys here;
+# temporal_equals() is the comparison that follows TimeZoneEquals.
+ztp_zdt_key <- function(x, ...) {
+  instant <- ztp_zdt_instant(x)
+  key <- paste(
+    sprintf("%a", Re(instant)),
+    sprintf("%a", Im(instant)),
+    ztp_zdt_ids(x)
+  )
+  key[is.na(instant)] <- NA_character_
+  key
+}
+
 #' @export
-unique.zutempo_zoned_date_time <- function(x, ...) {
-  key <- paste(format(ztp_zdt_instant(x), digits = 17), ztp_zdt_ids(x))
-  x[!duplicated(key)]
+unique.zutempo_zoned_date_time <- function(x, ...) x[!duplicated(x)]
+
+#' @export
+duplicated.zutempo_zoned_date_time <- function(x, incomparables = FALSE, ...) {
+  duplicated(ztp_zdt_key(x), incomparables = incomparables, ...)
+}
+
+#' @export
+anyDuplicated.zutempo_zoned_date_time <- function(
+  x,
+  incomparables = FALSE,
+  ...
+) {
+  anyDuplicated(ztp_zdt_key(x), incomparables = incomparables, ...)
 }
 
 #' @export
