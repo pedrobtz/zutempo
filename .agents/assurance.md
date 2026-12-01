@@ -41,11 +41,12 @@ call to r-actions.
 | alloc-failure | gap #137 |                    |
 | mutation      | gap #138 |                    |
 | fuzz          | done   | fuzz.yaml          |
-| fuzz-reach    | gap #139 | fuzz.yaml          |
+| fuzz-reach    | done   | fuzz.yaml          |
 
-`fuzz.yaml` replays each corpus through a coverage build and reports the
-reach, but sets no `reach-floor`, so a harness that stops reaching code
-stays green. `mutation` has nothing to run: no C test exists outside R,
+`fuzz.yaml` sets a `reach-floor` per harness, a little under the share
+of all the engine's lines its corpus reached on 2026-12-01: TZif 14.8%
+(91.4% of `ztp_tz.c`), RFC 9557 23.3% (100% of `ztp_parse.c`), duration
+13.6% (63.5% of `ztp_duration.c`). `mutation` has nothing to run: no C test exists outside R,
 here or in zufast. The engine builds without R (the fuzz jobs do it), so a
 C test binary of oracle vectors is the way in.
 
