@@ -410,3 +410,26 @@ test_that("temporal_total() relative to a fold is the specification's fraction (
     )
   }
 })
+
+test_that("leading zeros in a duration component are not significant (#168)", {
+  # The grammar's DecimalDigits has no length limit; temporal-polyfill
+  # reads these as PT1S, P1Y and PT0S.
+  expect_identical(duration("PT000000000000000000001S"), duration(seconds = 1))
+  expect_identical(
+    duration(paste0("P", strrep("0", 40), "1Y")),
+    duration(years = 1)
+  )
+  expect_identical(duration(paste0("PT", strrep("0", 40), "S")), duration())
+  for (k in c(0, 19, 20, 21, 40)) {
+    expect_identical(
+      duration(paste0("PT", strrep("0", k), "1.5S")),
+      duration(seconds = 1, milliseconds = 500),
+      label = k
+    )
+  }
+  # A large value is still out of range, zeros or not.
+  expect_error(
+    duration(paste0("PT", strrep("0", 5), strrep("9", 20), "S")),
+    class = "zutempo_range_error"
+  )
+})
