@@ -205,3 +205,81 @@ Summary.zutempo_instant <- function(..., na.rm = FALSE) {
 Summary.zutempo_zoned_date_time <- function(..., na.rm = FALSE) {
   ztp_summary(.Generic, list(...), na.rm)
 }
+
+# diff(), mean() and median() unclass before they compute, so the
+# operators above never run: diff() of two dates kept the class around a
+# day count (1970-02-02) and mean() of instants returned a bare complex
+# (#157). They are refused like the operators.
+ztp_refuse_summary <- function(generic, x) {
+  type <- paste0(sub("^zutempo_", "", oldClass(x)[1L]), "()")
+  hint <- if (generic == "diff") {
+    "; use temporal_since() or temporal_until() on x[-1] and x[-length(x)]"
+  } else {
+    ""
+  }
+  stop_zutempo(
+    sprintf("`%s()` is not defined for a %s%s", generic, type, hint),
+    kind = "type"
+  )
+}
+ztp_refuse_diff <- function(x, ...) ztp_refuse_summary("diff", x)
+ztp_refuse_mean <- function(x, ...) ztp_refuse_summary("mean", x)
+ztp_refuse_median <- function(x, na.rm = FALSE, ...) {
+  ztp_refuse_summary("median", x)
+}
+
+#' @exportS3Method base::diff
+diff.zutempo_plain_date <- ztp_refuse_diff
+#' @exportS3Method base::mean
+mean.zutempo_plain_date <- ztp_refuse_mean
+#' @exportS3Method stats::median
+median.zutempo_plain_date <- ztp_refuse_median
+
+#' @exportS3Method base::diff
+diff.zutempo_plain_time <- ztp_refuse_diff
+#' @exportS3Method base::mean
+mean.zutempo_plain_time <- ztp_refuse_mean
+#' @exportS3Method stats::median
+median.zutempo_plain_time <- ztp_refuse_median
+
+#' @exportS3Method base::diff
+diff.zutempo_plain_date_time <- ztp_refuse_diff
+#' @exportS3Method base::mean
+mean.zutempo_plain_date_time <- ztp_refuse_mean
+#' @exportS3Method stats::median
+median.zutempo_plain_date_time <- ztp_refuse_median
+
+#' @exportS3Method base::diff
+diff.zutempo_plain_year_month <- ztp_refuse_diff
+#' @exportS3Method base::mean
+mean.zutempo_plain_year_month <- ztp_refuse_mean
+#' @exportS3Method stats::median
+median.zutempo_plain_year_month <- ztp_refuse_median
+
+#' @exportS3Method base::diff
+diff.zutempo_plain_month_day <- ztp_refuse_diff
+#' @exportS3Method base::mean
+mean.zutempo_plain_month_day <- ztp_refuse_mean
+#' @exportS3Method stats::median
+median.zutempo_plain_month_day <- ztp_refuse_median
+
+#' @exportS3Method base::diff
+diff.zutempo_instant <- ztp_refuse_diff
+#' @exportS3Method base::mean
+mean.zutempo_instant <- ztp_refuse_mean
+#' @exportS3Method stats::median
+median.zutempo_instant <- ztp_refuse_median
+
+#' @exportS3Method base::diff
+diff.zutempo_zoned_date_time <- ztp_refuse_diff
+#' @exportS3Method base::mean
+mean.zutempo_zoned_date_time <- ztp_refuse_mean
+#' @exportS3Method stats::median
+median.zutempo_zoned_date_time <- ztp_refuse_median
+
+#' @exportS3Method base::diff
+diff.zutempo_duration <- ztp_refuse_diff
+#' @exportS3Method base::mean
+mean.zutempo_duration <- ztp_refuse_mean
+#' @exportS3Method stats::median
+median.zutempo_duration <- ztp_refuse_median
