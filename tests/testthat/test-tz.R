@@ -749,3 +749,30 @@ test_that("with no database anywhere, named zones are tz errors and UTC works", 
     "2026-07-01T16:00:00+00:00"
   )
 })
+
+test_that("GMT, Etc/GMT, Greenwich and the other UTC names equal UTC (#160)", {
+  skip_without_tzdb()
+  # GetAvailableNamedTimeZoneIdentifier maps the primaries Etc/UTC,
+  # Etc/GMT and GMT to UTC, so every link to them equals UTC too.
+  u <- zoned_date_time("2026-01-01T00:00[UTC]")
+  names <- c(
+    "UTC", "Etc/UTC", "Etc/GMT", "GMT", "Greenwich", "Etc/Greenwich",
+    "GMT0", "GMT+0", "GMT-0", "Etc/GMT0", "Etc/GMT+0", "Etc/GMT-0",
+    "Etc/UCT", "UCT", "Etc/Universal", "Universal", "Etc/Zulu", "Zulu"
+  )
+  for (name in names) {
+    z <- temporal_with_time_zone(u, name)
+    expect_true(temporal_equals(u, z), label = name)
+    expect_identical(
+      temporal_until(
+        u,
+        temporal_add(z, duration(days = 59)),
+        largest_unit = "day"
+      ),
+      duration(days = 59),
+      label = name
+    )
+  }
+  expect_false(temporal_equals(u, temporal_with_time_zone(u, "Etc/GMT+1")))
+  expect_false(temporal_equals(u, temporal_with_time_zone(u, "Europe/London")))
+})

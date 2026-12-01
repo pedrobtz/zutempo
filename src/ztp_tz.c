@@ -577,8 +577,24 @@ int ztp_tz_possible_epoch_ns(const ztp_tz_data *d, int32_t day, int64_t ns_of_da
     return n_out;
 }
 
+/* GetAvailableNamedTimeZoneIdentifier's primary: the link's target, then
+   "UTC" for the primaries Etc/UTC, Etc/GMT and GMT, which the
+   specification names UTC (#160). */
 const char *ztp_tz_primary(const char *id)
 {
+    static const char *const utc_names[] = {"Etc/UTC", "Etc/GMT", "GMT"};
     const char *target = ztp_tz_link_target(id);
-    return target ? target : id;
+    const char *primary = target ? target : id;
+
+    for (size_t i = 0; i < sizeof utc_names / sizeof utc_names[0]; i++) {
+        const char *a = primary, *b = utc_names[i];
+        for (;; a++, b++) {
+            int ca = (unsigned char)*a, cb = (unsigned char)*b;
+            if (ca >= 'A' && ca <= 'Z') ca += 'a' - 'A';
+            if (cb >= 'A' && cb <= 'Z') cb += 'a' - 'A';
+            if (ca != cb) break;
+            if (ca == 0) return "UTC";
+        }
+    }
+    return primary;
 }
