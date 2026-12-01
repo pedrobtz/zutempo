@@ -1,35 +1,55 @@
-# Two minutes per target on every pull request and push to main; thirty
-# with the `full-ci` label or on demand, the long run before submission.
-# The corpus cache is what makes the short runs add up to one campaign.
+# libFuzzer over the engine without R, one job per harness under
+# tools/fuzz/: the TZif reader, the RFC 9557 parser and the duration parser.
+# The glue and the entry point need R's headers; the engine does not. A pull
+# request fuzzes each for 30 seconds (profile quick); the schedule, a
+# dispatch and a `full-ci` pull request run thirty minutes each. The corpus
+# cache carries the campaign from run to run.
 on:
-  # No `push:`: a pull request already checks its merge with main,
-  # and the schedule checks main (r-actions README, "Pushes to main").
   pull_request:
-    types: [opened, synchronize, reopened, labeled]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  schedule:
+    - cron: "7 13 * * 6"
   workflow_dispatch:
 
-name: hardening
+name: fuzz
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   fuzz-tzif:
+    # Decided without a runner (ci.md, Labels); the gate inside repeats it.
+    if: >-
+      github.event_name != 'pull_request'
+      || contains(github.event.pull_request.labels.*.name, 'full-ci')
+      || !(contains(github.event.pull_request.labels.*.name, 'ci:docs')
+        || contains(github.event.pull_request.labels.*.name, 'ci:minimal')
+        || contains(github.event.pull_request.labels.*.name, 'skip-ci:fuzz'))
     uses: pedrobtz/r-actions/.github/workflows/fuzz.yml@v1
     with:
       harness: tools/fuzz/tzif.c
       sources: src/*.c
-      # The glue and the entry point need R's headers; the engine does not.
       exclude-sources: |
         src/init.c
         src/ztp_r_*.c
       seed-corpus: tests/testthat/tzdata/slim
       github-packages: pedrobtz/zufast@0.1.1
       cflags: -g -O1 -fno-omit-frame-pointer -I.github-packages/zufast/inst/include
-      max-total-time: ${{ (github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'full-ci')) && 1800 || 120 }}
+      profile: auto
+      max-total-time: 1800
 
   fuzz-rfc9557:
+    # Decided without a runner (ci.md, Labels); the gate inside repeats it.
+    if: >-
+      github.event_name != 'pull_request'
+      || contains(github.event.pull_request.labels.*.name, 'full-ci')
+      || !(contains(github.event.pull_request.labels.*.name, 'ci:docs')
+        || contains(github.event.pull_request.labels.*.name, 'ci:minimal')
+        || contains(github.event.pull_request.labels.*.name, 'skip-ci:fuzz'))
     uses: pedrobtz/r-actions/.github/workflows/fuzz.yml@v1
     with:
       harness: tools/fuzz/rfc9557.c
@@ -41,9 +61,17 @@ jobs:
       seed-corpus: tools/fuzz/corpus/rfc9557
       github-packages: pedrobtz/zufast@0.1.1
       cflags: -g -O1 -fno-omit-frame-pointer -I.github-packages/zufast/inst/include
-      max-total-time: ${{ (github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'full-ci')) && 1800 || 120 }}
+      profile: auto
+      max-total-time: 1800
 
   fuzz-duration:
+    # Decided without a runner (ci.md, Labels); the gate inside repeats it.
+    if: >-
+      github.event_name != 'pull_request'
+      || contains(github.event.pull_request.labels.*.name, 'full-ci')
+      || !(contains(github.event.pull_request.labels.*.name, 'ci:docs')
+        || contains(github.event.pull_request.labels.*.name, 'ci:minimal')
+        || contains(github.event.pull_request.labels.*.name, 'skip-ci:fuzz'))
     uses: pedrobtz/r-actions/.github/workflows/fuzz.yml@v1
     with:
       harness: tools/fuzz/duration.c
@@ -55,4 +83,47 @@ jobs:
       seed-corpus: tools/fuzz/corpus/duration
       github-packages: pedrobtz/zufast@0.1.1
       cflags: -g -O1 -fno-omit-frame-pointer -I.github-packages/zufast/inst/include
-      max-total-time: ${{ (github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'full-ci')) && 1800 || 120 }}
+      profile: auto
+      max-total-time: 1800
+
+  # A red run on main otherwise notifies nobody: one issue per distinct
+  # finding, labelled fuzz, with the report and the input. A finding's issue
+  # is closed by its fix, never by a green run.
+  report-tzif:
+    needs: fuzz-tzif
+    if: ${{ always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.fuzz-tzif.result != 'skipped' }}
+    permissions:
+      issues: write
+    uses: pedrobtz/r-actions/.github/workflows/report.yml@v1
+    with:
+      name: fuzz
+      result: ${{ needs.fuzz-tzif.result }}
+      finding: ${{ needs.fuzz-tzif.outputs.finding }}
+      key: ${{ needs.fuzz-tzif.outputs.finding-key }}
+      details: ${{ needs.fuzz-tzif.outputs.report }}
+
+  report-rfc9557:
+    needs: fuzz-rfc9557
+    if: ${{ always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.fuzz-rfc9557.result != 'skipped' }}
+    permissions:
+      issues: write
+    uses: pedrobtz/r-actions/.github/workflows/report.yml@v1
+    with:
+      name: fuzz
+      result: ${{ needs.fuzz-rfc9557.result }}
+      finding: ${{ needs.fuzz-rfc9557.outputs.finding }}
+      key: ${{ needs.fuzz-rfc9557.outputs.finding-key }}
+      details: ${{ needs.fuzz-rfc9557.outputs.report }}
+
+  report-duration:
+    needs: fuzz-duration
+    if: ${{ always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.fuzz-duration.result != 'skipped' }}
+    permissions:
+      issues: write
+    uses: pedrobtz/r-actions/.github/workflows/report.yml@v1
+    with:
+      name: fuzz
+      result: ${{ needs.fuzz-duration.result }}
+      finding: ${{ needs.fuzz-duration.outputs.finding }}
+      key: ${{ needs.fuzz-duration.outputs.finding-key }}
+      details: ${{ needs.fuzz-duration.outputs.report }}

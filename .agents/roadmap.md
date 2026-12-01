@@ -961,6 +961,18 @@ knows base R finds the way in.
   to 12 mean the quick run. The full run happens here, once, with the
   `full-ci` label; what it finds is fixed then.
 
+**Deviations (2026-12-01).**
+- CI is brought in line with the portfolio's current r-actions callers
+  (zumir, zuarrow): `profile: auto`, label gates in every job, weekly
+  schedules again now that the repository is public, `native-checks.yml`
+  renamed `native-checks.yaml`, `hardening.yaml` renamed `fuzz.yaml` with
+  report jobs, gctorture moved out of `native-checks` into its own caller,
+  coverage with `native: true` and `fail-under`, and `cran-release.yaml`.
+  So the long gctorture is no longer part of the `full-ci` run: it is a
+  dispatched `gctorture.yaml` on the release commit. The exit criteria
+  below the "Exit criteria" heading read `hardening` as `fuzz`.
+- `Suggests: zujson` replaces `jsonlite` for the test JSON.
+
 ## After 0.1.0
 
 - **The C table `zutempo_api_v1`** (§7): `inst/include/zutempo.h`, the

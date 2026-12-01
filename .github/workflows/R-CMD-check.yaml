@@ -1,31 +1,43 @@
 on:
-  # No `push:`: a pull request already checks its merge with main,
-  # and the schedule checks main (r-actions README, "Pushes to main").
-  workflow_dispatch:
-  # `labeled` so that adding `full-ci` to a pull request reruns it in full.
+  # No `push:`. A pull request already checks its merge with main, so the
+  # push after merge would check the same tree again, in every package at
+  # once. Main is checked by the schedule below, which skips a commit it has
+  # already checked (r-actions README, "Pushes to main").
+  # `labeled`/`unlabeled` so that adding or removing a CI label (`full-ci`,
+  # `ci:minimal`, `skip-ci:<workflow>`) reruns it.
   pull_request:
-    types: [opened, synchronize, reopened, labeled]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  # The full set runs weekly, in zutempo's Saturday slot, and on demand:
+  # `gh workflow run R-CMD-check.yaml --ref main`.
+  schedule:
+    - cron: "7 11 * * 6"
+  workflow_dispatch:
 
 name: R-CMD-check
 
 permissions: read-all
 
-# A new push to a pull request cancels the run it supersedes. Pushes to main
-# get a group of their own, so every merge is checked and none is cancelled.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
   R-CMD-check:
+    # Decided without a runner (ci.md, Labels); the gate inside repeats it.
+    if: >-
+      github.event_name != 'pull_request'
+      || contains(github.event.pull_request.labels.*.name, 'full-ci')
+      || !(contains(github.event.pull_request.labels.*.name, 'ci:docs')
+        || contains(github.event.pull_request.labels.*.name, 'skip-ci:R-CMD-check'))
     uses: pedrobtz/r-actions/.github/workflows/r-cmd-check.yml@v1
     with:
-      # Quick on each push to a pull request, full after merge. The
-      # `full-ci` label runs the full set on a pull request before merging.
-      profile: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'full-ci') && 'quick' || 'full' }}
-      # The shared default plus Windows R-devel, CRAN's Windows flavour,
-      # which no container covers. Runner legs run in the full profile only.
-      runners: >-
+      # Quick on pull requests. Full on the schedule, on a manual dispatch,
+      # and on a pull request labelled `full-ci`.
+      profile: auto
+      # The shared four legs plus Windows R-devel, the combination CRAN's
+      # own Windows R-devel check runs and win-builder would have caught.
+      # `runners` is full-profile only, so quick pull requests pay nothing.
+      runners: |
         [{"os": "macos-latest", "r": "release"},
          {"os": "windows-latest", "r": "release"},
          {"os": "windows-latest", "r": "devel"},
@@ -36,18 +48,25 @@ jobs:
   # compiler's __int128 (design 4.3). src/Makevars adds ZUTEMPO_CFLAGS to
   # PKG_CFLAGS, and test-info.R asserts that the flag reached the engine.
   R-CMD-check-no-int128:
+    if: >-
+      github.event_name != 'pull_request'
+      || contains(github.event.pull_request.labels.*.name, 'full-ci')
+      || !(contains(github.event.pull_request.labels.*.name, 'ci:docs')
+        || contains(github.event.pull_request.labels.*.name, 'skip-ci:R-CMD-check'))
     uses: pedrobtz/r-actions/.github/workflows/r-cmd-check.yml@v1
     with:
-      profile: ${{ github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'full-ci') && 'quick' || 'full' }}
+      profile: auto
       env: |
         ZUTEMPO_CFLAGS=-DZUF_NO_INT128
 
   # Every zone's UTC offset against base R's at every hour from 1900 to
   # 2100 (design 11, test-agreement.R): about a quarter of an hour, so it
-  # runs on one Ubuntu leg of the full run before submission only. Every
-  # other run checks transitions and a sample of hours in seconds.
+  # runs on one Ubuntu leg of the full run only (schedule, dispatch,
+  # `full-ci`). Every other run checks transitions and a sample of hours.
   agreement:
-    if: contains(github.event.pull_request.labels.*.name, 'full-ci')
+    if: >-
+      github.event_name != 'pull_request'
+      || contains(github.event.pull_request.labels.*.name, 'full-ci')
     uses: pedrobtz/r-actions/.github/workflows/r-cmd-check.yml@v1
     with:
       profile: full

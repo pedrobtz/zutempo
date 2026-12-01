@@ -2,7 +2,7 @@
  * tools/fuzz/duration.c -- libFuzzer harness for the duration parser
  * (ParseTemporalDurationString, design 9, 11). A string that parses is
  * written back with TemporalDurationToString, which must read again as the
- * same duration. Built by .github/workflows/hardening.yaml against
+ * same duration. Built by .github/workflows/fuzz.yaml against
  * src/ztp_*.c without R; the corpus is seeded from
  * tools/fuzz/corpus/duration.
  */

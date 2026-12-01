@@ -3,6 +3,17 @@
 <!-- markdownlint-disable-next-line MD013 -->
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Shared conventions
+
+<!-- r-skills: shared-rules -->
+
+The portfolio's shared rules (`workflow`, `r-package`, `ci`, `native-code`,
+`correctness`, `assurance`) come from the
+[r-skills](https://github.com/pedrobtz/r-skills) plugin's `rules/`, loaded at
+session start because of the marker above. Never copy them here. Where this
+file and a shared rule disagree, this file wins for this package. Cloud
+sessions do not load the plugin and run without them.
+
 ## What this is
 
 `zutempo` implements the Temporal date and time model of ECMA-262 in R:
@@ -169,7 +180,7 @@ Design §4 is the reference. The layers, top down:
   turns a failed context into a condition by evaluating `stop_zutempo()`
   in the namespace.
 - `tools/fuzz/`: libFuzzer harnesses for the TZif reader, the RFC 9557
-  parser and the duration parser, run by `hardening.yaml`. Their seed
+  parser and the duration parser, run by `fuzz.yaml`. Their seed
   corpora under `tools/fuzz/corpus/` come from `tools/fuzz/seeds.mjs`
   (the oracle's strings and test262's); regenerate them when the oracle
   changes much.
@@ -272,8 +283,8 @@ Design §4 is the reference. The layers, top down:
 `devtools::document()` and `devtools::check()` clean, meaning 0 errors, 0
 warnings and 0 notes. The one allowed note is "New submission" before the first
 release. `devtools::test(shuffle = TRUE)` green. CI green on every leg of the
-quick run; the full run (`full-ci`) green once, before submission (see
-Continuous integration). A user-facing change also needs
+quick run; the full run and a step-20 gctorture green on the release commit
+(see Continuous integration). A user-facing change also needs
 a test, roxygen documentation and a `NEWS.md` entry.
 
 ## Releasing to CRAN
@@ -290,8 +301,13 @@ a test, roxygen documentation and a `NEWS.md` entry.
 - **The pretest is automated and does not read `cran-comments.md`.** A NOTE
   that is explained but not fixed gets the upload archived. Fix the NOTE
   instead of justifying it.
-- **After acceptance,** tag `v0.1.0`, publish the GitHub release, bump to
-  `0.1.0.9000`, and close the version's parent issue.
+- **Submitting.** `devtools::submit_cran()` writes `CRAN-SUBMISSION`; commit
+  it through a pull request. When it lands on `main`, `cran-release.yaml`
+  tags the submitted commit with the bare version (`0.1.0`), makes the
+  GitHub release from `NEWS.md` and opens the `0.1.0.9000` bump pull
+  request. The file is committed, never git-ignored.
+- **After acceptance,** merge the bump pull request (never before), and
+  close the version's parent issue.
 
 ## Editing rules
 
@@ -318,44 +334,51 @@ workflow that holds a write token, such as `coverage.yml`, to a commit, with
 the tag in a comment. The `R-CMD-check` workflow must call `r-cmd-check.yml`,
 because a hand-rolled one does not count as the pre-submission check.
 
-Every run is the quick one: each job finishes in under five minutes, on
-pull requests and on pushes to `main` alike. The full run, the slow jobs
-at their full length, happens once, before submission (roadmap stage 13):
-put the `full-ci` label on the release pull request and run
-`gh workflow run gctorture.yaml` if the long gctorture is wanted alone. A
-finding of the full run is fixed then. Do not add `full-ci` to an ordinary
-pull request.
+Pull requests run the quick profile, each job in under five minutes. The
+full set runs weekly on `main` in zutempo's Saturday slot (11:07 to 13:07
+UTC), on dispatch, and on a pull request labelled `full-ci`; no workflow
+runs on a push to `main` except `pkgdown.yaml` and `cran-release.yaml`.
+gctorture at step 20 is not in the `full-ci` profile: it runs on the
+schedule and on `gh workflow run gctorture.yaml --ref <branch>`, which the
+release commit always gets. Every job tests the CI labels in its `if:`
+(`ci.md`, Labels).
 
 This package calls:
 
-- `R-CMD-check.yaml`: `r-cmd-check.yml@v1`, quick on pull requests, full on
-  `main` or with the `full-ci` label.
-- `R-CMD-check.yaml` also runs `R-CMD-check-no-int128`, the same check with
+- `R-CMD-check.yaml`: `r-cmd-check.yml@v1`, `profile: auto`, with a
+  Windows R-devel row in `runners` (full profile only). It also runs
+  `R-CMD-check-no-int128`, the same check with
   `ZUTEMPO_CFLAGS=-DZUF_NO_INT128` in the environment, which
-  `src/Makevars` adds to `PKG_CFLAGS`; `test-info.R` asserts that the flag
-  reached the engine.
-- `native-checks.yml`: `sanitizers.yml` (UBSan and ASan), `lto.yml`,
-  `rchk.yml`, `analyzers.yml` and `cran-special.yml` in full
-  on every run, two or three minutes each; `valgrind.yml` (about eleven
-  minutes) only with `full-ci`; `gctorture.yml` at step 1000 over the
-  sampled oracle, and at step 20 (about an hour) with `full-ci` or the
-  `gctorture` label.
-- `gctorture.yaml`: the long gctorture run alone, on demand (`gh workflow
-  run gctorture.yaml`).
-- `coverage.yaml`: `coverage.yml` pinned to a commit. The badge is committed
-  to `gh-pages` because `main` takes no direct pushes.
-- `pkgdown.yaml`: the r-lib site build, deploying to `gh-pages` with
-  `force: false` so it does not overwrite the badge.
-- `hardening.yaml`: `fuzz.yml` three times, one job per harness under
+  `src/Makevars` adds to `PKG_CFLAGS` (`test-info.R` asserts that the flag
+  reached the engine), and `agreement`, `test-agreement.R` over every hour
+  from 1900 to 2100 on one Ubuntu leg, in the full set only.
+- `native-checks.yaml`: `sanitizers.yml` (UBSan and ASan) and
+  `cran-special.yml` in full on every run, `lto.yml`, `rchk.yml` and
+  `analyzers.yml`, two or three minutes each; `valgrind.yml` (about eleven
+  minutes) in the full set only.
+- `gctorture.yaml`: step 1000 on pull requests under a 10-minute budget,
+  step 20 (about an hour and a half) on the schedule and on dispatch, both
+  over the sampled oracle. A red step-20 run on `main` keeps one
+  `gctorture` issue open.
+- `fuzz.yaml`: `fuzz.yml` three times, one job per harness under
   `tools/fuzz/` (TZif, RFC 9557, duration), against the engine sources
-  (the glue excluded). The TZif job is seeded from the slim fixtures, the
-  others from `tools/fuzz/corpus/`; two minutes each on a pull request
-  and a push to `main`, thirty with `full-ci` or on demand (`gh workflow
-  run hardening.yaml`), with the corpus carried between runs. The harnesses
-  build without R: Homebrew's `clang -fsanitize=fuzzer,address,undefined`
-  over `src/ztp_*.c` minus `src/ztp_r_*.c` with `zufast`'s headers is the
+  (the glue excluded) and zufast's headers at its `0.1.1` tag. The TZif
+  job is seeded from the slim fixtures, the others from
+  `tools/fuzz/corpus/`; thirty seconds each on a pull request, thirty
+  minutes in the full set, with the corpus carried between runs. A finding
+  on `main` opens a `fuzz` issue. The harnesses build without R:
+  Homebrew's `clang -fsanitize=fuzzer,address,undefined` over
+  `src/ztp_*.c` minus `src/ztp_r_*.c` with `zufast`'s headers is the
   local smoke test (Apple's clang has no libFuzzer). The engine's strings
   are length-delimited, so never print one with a plain `%s`.
+- `coverage.yaml`: `coverage.yml` pinned to a commit, with `native: true`
+  and `fail-under: 96` (97.6% on 2026-12-01). The badge is committed to
+  `gh-pages` because `main` takes no direct pushes.
+- `pkgdown.yaml`: the site, deploying to `gh-pages` with `force: false` so
+  it does not overwrite the badge.
+- `cran-release.yaml`: pinned to a commit; see Releasing to CRAN.
+  `branches: [main]` is added to r-actions' example so the pull request
+  that carries `CRAN-SUBMISSION` does not release before it merges.
 
 Small edits get a small run. The shared workflows look at the files a pull
 request changes, compared with its merge base:

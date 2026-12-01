@@ -1,6 +1,6 @@
 /*
  * tools/fuzz/tzif.c -- libFuzzer harness for the TZif reader and the POSIX
- * footer rules (design 8.2, 11). Built by .github/workflows/hardening.yaml
+ * footer rules (design 8.2, 11). Built by .github/workflows/fuzz.yaml
  * against src/ztp_*.c without R; the corpus is seeded from the committed
  * fixtures under tests/testthat/tzdata.
  */
