@@ -769,8 +769,10 @@ ztp_status ztp_parse_time_zone_string(ztp_ctx *ctx, size_t index, const char *s,
 {
     ztp_parsed p;
 
-    if (n > 0 && n + 2 <= ZTP_TZ_ANNOTATION_CAP) {
-        unsigned char buf[ZTP_TZ_ANNOTATION_CAP];
+    /* The identifier in brackets: up to ZTP_TZ_ANNOTATION_CAP - 1 bytes, as
+       the annotation reader allows, and the two brackets (#136). */
+    if (n > 0 && n < ZTP_TZ_ANNOTATION_CAP) {
+        unsigned char buf[ZTP_TZ_ANNOTATION_CAP + 1];
         ztp_cursor c = {buf, n + 2, 0, NULL, 0, 0};
         buf[0] = '[';
         memcpy(buf + 1, s, n);

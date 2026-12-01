@@ -23,6 +23,9 @@ const ztp_tz_entry *ztp_tz_cache_find(const char *id)
 {
     char key[ZTP_ZONE_ID_CAP];
 
+    /* An identifier too long to cache is not cached: folding it would cut
+       it to a prefix that another entry may have (#136). */
+    if (strlen(id) + 1 > ZTP_ZONE_ID_CAP) return NULL;
     ztp_tz_fold(id, key);
     for (size_t i = 0; i < ztp_tz_n; i++)
         if (strcmp(ztp_tz_entries[i].key, key) == 0) return &ztp_tz_entries[i];

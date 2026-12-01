@@ -914,3 +914,34 @@ test_that("database trouble raises classed errors that name the zone (#164)", {
   withr::local_options(zutempo.tzdir = NULL)
   zutempo_tz_reset()
 })
+
+test_that("a 47-byte identifier works on every path; 48 bytes is too long (#136)", {
+  src <- file.path(tz_fixture_dir("slim"), "Europe", "Lisbon")
+  dir <- file.path(withr::local_tempdir(), "zoneinfo")
+  dir.create(file.path(dir, "L"), recursive = TRUE)
+  ids <- vapply(46:48, function(n) paste0("L/", strrep("a", n - 2)), "")
+  for (id in ids) file.copy(src, file.path(dir, id))
+  with_tzdir(dir, {
+    for (id in ids[1:2]) {
+      s <- sprintf("2026-01-01T00:00[%s]", id)
+      expect_identical(time_zone_id(zoned_date_time(s)), id, label = id)
+      u <- zoned_date_time("2026-01-01T00:00[UTC]")
+      expect_identical(
+        time_zone_id(temporal_with_time_zone(u, id)),
+        id,
+        label = id
+      )
+      expect_identical(
+        time_zone_id(zoned_date_time(2026, 1, 1, time_zone = id)),
+        id,
+        label = id
+      )
+    }
+    s48 <- sprintf("2026-01-01T00:00[%s]", ids[3])
+    expect_error(zoned_date_time(s48), class = "zutempo_error")
+    expect_error(
+      zoned_date_time(2026, 1, 1, time_zone = ids[3]),
+      class = "zutempo_error"
+    )
+  })
+})
