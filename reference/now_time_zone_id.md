@@ -72,14 +72,14 @@ now_time_zone_id()
 #> [1] "UTC"
 now_zoned_date_time_iso()
 #> <zutempo_zoned_date_time[1]>
-#> [1] 2026-12-01T16:14:48.062945604+00:00[UTC]
+#> [1] 2026-12-01T16:20:58.37855196+00:00[UTC]
 now_plain_date_time_iso("Asia/Tokyo")
 #> <zutempo_plain_date_time[1]>
-#> [1] 2026-12-02T01:14:48.064035177
+#> [1] 2026-12-02T01:20:58.379652739
 now_plain_date_iso("Pacific/Auckland")
 #> <zutempo_plain_date[1]>
 #> [1] 2026-12-02
 now_plain_time_iso("UTC")
 #> <zutempo_plain_time[1]>
-#> [1] 16:14:48.071685076
+#> [1] 16:20:58.38539958
 ```
