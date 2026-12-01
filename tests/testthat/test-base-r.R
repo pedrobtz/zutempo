@@ -373,17 +373,25 @@ test_that("PlainYearMonth and PlainMonthDay have no base R conversion", {
 })
 
 test_that("zoned_date_time(<POSIXct>) validates an explicit time_zone (#159)", {
-  ct <- as.POSIXct("2026-03-07 12:00", tz = "UTC")
-  for (tz in list(NA, NA_character_, character(), c("UTC", "Asia/Tokyo"), 1)) {
-    expect_error(
-      zoned_date_time(ct, time_zone = tz),
-      class = "zutempo_type_error"
+  with_tzdir(tz_fixture_dir("slim"), {
+    ct <- as.POSIXct("2026-03-07 12:00", tz = "UTC")
+    for (tz in list(
+      NA,
+      NA_character_,
+      character(),
+      c("UTC", "Asia/Tokyo"),
+      1
+    )) {
+      expect_error(
+        zoned_date_time(ct, time_zone = tz),
+        class = "zutempo_type_error"
+      )
+    }
+    expect_error(zoned_date_time(ct, time_zone = ""), class = "zutempo_error")
+    expect_identical(time_zone_id(zoned_date_time(ct)), "UTC")
+    expect_identical(
+      time_zone_id(zoned_date_time(ct, time_zone = "Asia/Tokyo")),
+      "Asia/Tokyo"
     )
-  }
-  expect_error(zoned_date_time(ct, time_zone = ""), class = "zutempo_error")
-  expect_identical(time_zone_id(zoned_date_time(ct)), "UTC")
-  expect_identical(
-    time_zone_id(zoned_date_time(ct, time_zone = "Asia/Tokyo")),
-    "Asia/Tokyo"
-  )
+  })
 })

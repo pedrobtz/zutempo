@@ -751,11 +751,12 @@ test_that("with no database anywhere, named zones are tz errors and UTC works", 
 })
 
 test_that("GMT, Etc/GMT, Greenwich and the other UTC names equal UTC (#160)", {
-  skip_without_tzdb()
   # GetAvailableNamedTimeZoneIdentifier maps the primaries Etc/UTC,
-  # Etc/GMT and GMT to UTC, so every link to them equals UTC too.
-  u <- zoned_date_time("2026-01-01T00:00[UTC]")
-  names <- c(
+  # Etc/GMT and GMT to UTC, so every link to them equals UTC too. Equality
+  # reads the link table, not the files, so a database of copies of the UTC
+  # fixture under every name will do: Debian's tzdata leaves most of these
+  # names to tzdata-legacy, which the machine may not have.
+  utc_names <- c(
     "UTC",
     "Etc/UTC",
     "Etc/GMT",
@@ -775,21 +776,36 @@ test_that("GMT, Etc/GMT, Greenwich and the other UTC names equal UTC (#160)", {
     "Etc/Zulu",
     "Zulu"
   )
-  for (name in names) {
-    z <- temporal_with_time_zone(u, name)
-    expect_true(temporal_equals(u, z), label = name)
-    expect_identical(
-      temporal_until(
-        u,
-        temporal_add(z, duration(days = 59)),
-        largest_unit = "day"
-      ),
-      duration(days = 59),
-      label = name
-    )
+  others <- c("Etc/GMT+1", "Europe/London")
+  dir <- file.path(withr::local_tempdir(), "zoneinfo")
+  dir.create(file.path(dir, "Etc"), recursive = TRUE)
+  dir.create(file.path(dir, "Europe"))
+  utc <- file.path(tz_fixture_dir("slim"), "UTC")
+  for (name in c(utc_names, others)) {
+    file.copy(utc, file.path(dir, name))
   }
-  expect_false(temporal_equals(u, temporal_with_time_zone(u, "Etc/GMT+1")))
-  expect_false(temporal_equals(u, temporal_with_time_zone(u, "Europe/London")))
+  with_tzdir(dir, {
+    u <- zoned_date_time("2026-01-01T00:00[UTC]")
+    for (name in utc_names) {
+      z <- temporal_with_time_zone(u, name)
+      expect_true(temporal_equals(u, z), label = name)
+      expect_identical(
+        temporal_until(
+          u,
+          temporal_add(z, duration(days = 59)),
+          largest_unit = "day"
+        ),
+        duration(days = 59),
+        label = name
+      )
+    }
+    for (name in others) {
+      expect_false(
+        temporal_equals(u, temporal_with_time_zone(u, name)),
+        label = name
+      )
+    }
+  })
 })
 
 test_that("a fold is found when an offset lasts less than a day (#161)", {
