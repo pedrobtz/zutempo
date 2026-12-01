@@ -52,6 +52,8 @@ jobs:
   # issue, labelled gctorture, while main's step-20 run is red: it opens it,
   # comments on it at each further failure, and closes it on the next green
   # run.
+  # ungated: runs only on main's scheduled or dispatched runs, never on a
+  # pull request, so a documentation-only change cannot reach it.
   report:
     needs: gctorture
     # always(), so a failed or timed-out run is reported rather than skipping
