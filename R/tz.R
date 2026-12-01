@@ -31,6 +31,15 @@ ztp_tz_candidates <- function() {
 ztp_tz_find <- function() {
   tried <- character()
   opt <- getOption("zutempo.tzdir")
+  # A directory that does not exist falls through to the next candidate
+  # (design 8.1); a value that is not one string is a mistake (#164).
+  if (!is.null(opt) && !(is.character(opt) && length(opt) == 1L && !is.na(opt))) {
+    stop_zutempo(
+      "the option `zutempo.tzdir` must be a single string or NULL",
+      kind = "type",
+      option = "zutempo.tzdir"
+    )
+  }
   if (!is.null(opt)) {
     tried <- c(tried, ztp_tz_special_dir(opt))
   }
@@ -236,8 +245,28 @@ ztp_tz_ensure <- function(id, index = NULL) {
   canonical <- state[["index"]][["id"]][hit]
   if (!.Call(C_ztp_r_tz_loaded, canonical)) {
     path <- file.path(state[["dir"]], canonical)
-    bytes <- readBin(path, "raw", n = file.size(path))
-    .Call(C_ztp_r_tz_load, canonical, bytes)
+    # A file removed or damaged after the index was built is a tz error
+    # that names the zone and the element (#164).
+    fail <- function(why) {
+      stop_zutempo(
+        sprintf("cannot read time zone \"%s\" from %s: %s", id, path, why),
+        kind = "tz",
+        index = index
+      )
+    }
+    size <- file.size(path)
+    if (is.na(size)) {
+      fail("the file is missing")
+    }
+    bytes <- tryCatch(
+      readBin(path, "raw", n = size),
+      error = function(e) fail(conditionMessage(e)),
+      warning = function(w) fail(conditionMessage(w))
+    )
+    tryCatch(
+      .Call(C_ztp_r_tz_load, canonical, bytes),
+      zutempo_tz_error = function(e) fail(conditionMessage(e))
+    )
   }
   canonical
 }

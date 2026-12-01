@@ -878,3 +878,39 @@ test_that("a footer whose DST ends in the next year agrees with its transitions 
     )
   })
 })
+
+test_that("database trouble raises classed errors that name the zone (#164)", {
+  src <- tz_fixture_dir("slim")
+  dir <- file.path(withr::local_tempdir(), "zoneinfo")
+  dir.create(file.path(dir, "Europe"), recursive = TRUE)
+  file.copy(file.path(src, "Europe", "Lisbon"), file.path(dir, "Europe"))
+  file.copy(file.path(src, "Europe", "Lisbon"), file.path(dir, "Europe", "Gone"))
+  with_tzdir(dir, {
+    # The index is built, then the file goes.
+    expect_identical(
+      time_zone_id(zoned_date_time("2026-01-01T00:00[Europe/Lisbon]")),
+      "Europe/Lisbon"
+    )
+    unlink(file.path(dir, "Europe", "Gone"))
+    expect_error(
+      zoned_date_time("2026-01-01T00:00[Europe/Gone]"),
+      class = "zutempo_tz_error"
+    )
+    writeBin(as.raw(1:10), file.path(dir, "Europe", "Gone"))
+    expect_error(
+      zoned_date_time(c("2026-01-01T00:00[UTC]", "2026-01-01T00:00[Europe/Gone]")),
+      "Europe/Gone",
+      class = "zutempo_tz_error"
+    )
+  })
+  for (bad in list(character(), c("a", "b"), NA_character_, 1, TRUE)) {
+    withr::local_options(zutempo.tzdir = bad)
+    zutempo_tz_reset()
+    expect_error(
+      zoned_date_time("2026-01-01T00:00[Europe/Lisbon]"),
+      class = "zutempo_type_error"
+    )
+  }
+  withr::local_options(zutempo.tzdir = NULL)
+  zutempo_tz_reset()
+})
