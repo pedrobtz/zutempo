@@ -36,10 +36,10 @@ so it can change once the system zone has been read (see
 
 ``` r
 zutempo_info()
-#> zutempo 0.1.0
+#> zutempo 0.1.0.9000
 #>   zufast 0.1.1, 128-bit arithmetic: __int128
 #>   specification: tc39/proposal-temporal@e8cc03fc970a (2026-07-27)
 #>   test262: tc39/test262@d53ebc8b1931 (2026-10-13)
 #>   tzdata pin: 2026d; link table: 2026d
-#>   tz database: /usr/share/zoneinfo (2026f, fat)
+#>   tz database: /usr/share/zoneinfo (2026e, fat)
 ```
