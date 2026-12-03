@@ -285,7 +285,7 @@ Design §4 is the reference. The layers, top down:
 `devtools::document()` and `devtools::check()` clean, meaning 0 errors, 0
 warnings and 0 notes. The one allowed note is "New submission" before the first
 release. `devtools::test(shuffle = TRUE)` green. CI green on every leg of the
-quick run; the full run and a step-20 gctorture green on the release commit
+quick run; the full run and a step-100 gctorture green on the release commit
 (see Continuous integration). A user-facing change also needs
 a test, roxygen documentation and a `NEWS.md` entry.
 
@@ -340,7 +340,7 @@ Pull requests run the quick profile, each job in under five minutes. The
 full set runs weekly on `main` in zutempo's Saturday slot (11:07 to 13:07
 UTC), on dispatch, and on a pull request labelled `full-ci`; no workflow
 runs on a push to `main` except `pkgdown.yaml` and `cran-release.yaml`.
-gctorture at step 20 is not in the `full-ci` profile: it runs on the
+gctorture at step 100 is not in the `full-ci` profile: it runs on the
 schedule and on `gh workflow run gctorture.yaml --ref <branch>`, which the
 release commit always gets. Every job tests the CI labels in its `if:`
 (`ci.md`, Labels).
@@ -359,9 +359,9 @@ This package calls:
   `analyzers.yml`, two or three minutes each; `valgrind.yml` (about eleven
   minutes) in the full set only.
 - `gctorture.yaml`: step 1000 on pull requests under a 10-minute budget,
-  step 20 (about an hour and a half) on the schedule and on dispatch, both
-  over the sampled oracle. A red step-20 run on `main` keeps one
-  `gctorture` issue open.
+  step 100 (step 20 took about an hour and a half) on the schedule and on
+  dispatch, both over the sampled oracle. A red step-100 run on `main`
+  keeps one `gctorture` issue open.
 - `fuzz.yaml`: `fuzz.yml` three times, one job per harness under
   `tools/fuzz/` (TZif, RFC 9557, duration), against the engine sources
   (the glue excluded) and zufast's headers at its `0.1.1` tag. The TZif
