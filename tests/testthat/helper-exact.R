@@ -1,28 +1,83 @@
 # Exact decimal arithmetic on doubles, an oracle for the conversions
 # between POSIXct and Instant that works on decimal digits, independently
 # of the engine's binary division. A finite double has a finite decimal
-# expansion, which the C library's printf writes exactly.
+# expansion, computed here with integer arithmetic alone. Base R's
+# sprintf() is not the oracle: on Windows it formats through R's bundled
+# trio, which works in long double, and on Windows arm64, where long double
+# is a double, its digits go wrong from about the 16th significant one.
 
-# Skip unless printf writes the exact expansion of a double.
-skip_without_exact_printf <- function() {
-  exact <- paste0(
-    "0.000000000000000000",
-    "867361737988403547205962240695953369140625"
-  )
-  if (!identical(sprintf("%.60f", 2^-60), exact)) {
-    testthat::skip("printf does not write exact decimal expansions")
+# The exact decimal expansion of one non-negative finite double. x is
+# m * 2^p with m a whole number below 2^53, so it is m * 5^-p / 10^-p for
+# p below zero and m * 2^p otherwise. The product is kept in base-10^7
+# limbs, most significant first; every step stays an exact double.
+exact_decimal_one <- function(x) {
+  if (x == 0) {
+    return("0")
   }
+  p <- floor(log2(x)) - 52
+  # log2() may be off by one next to a power of two: m is in [2^52, 2^53).
+  while (x / 2^p >= 2^53) p <- p + 1
+  while (x / 2^p < 2^52 && p > -1074) p <- p - 1
+  m <- x / 2^p
+  stopifnot(m == floor(m), m < 2^53)
+  base <- 1e7
+  limbs <- c(m %/% base^2, (m %/% base) %% base, m %% base)
+  times <- function(limbs, f) {
+    carry <- 0
+    for (i in rev(seq_along(limbs))) {
+      v <- limbs[[i]] * f + carry
+      limbs[[i]] <- v %% base
+      carry <- v %/% base
+    }
+    while (carry > 0) {
+      limbs <- c(carry %% base, limbs)
+      carry <- carry %/% base
+    }
+    limbs
+  }
+  k <- 0
+  if (p < 0) {
+    k <- -p
+    left <- k
+    while (left > 0) {
+      step <- min(left, 10)
+      limbs <- times(limbs, 5^step)
+      left <- left - step
+    }
+  } else {
+    left <- p
+    while (left > 0) {
+      step <- min(left, 20)
+      limbs <- times(limbs, 2^step)
+      left <- left - step
+    }
+  }
+  digits <- paste0(
+    as.character(as.integer(limbs[[1L]])),
+    paste(sprintf("%07d", as.integer(limbs[-1L])), collapse = "")
+  )
+  digits <- sub("^0+(?=.)", "", digits, perl = TRUE)
+  if (k == 0) {
+    return(digits)
+  }
+  if (nchar(digits) <= k) {
+    digits <- paste0(strrep("0", k - nchar(digits) + 1), digits)
+  }
+  n <- nchar(digits)
+  paste0(substr(digits, 1L, n - k), ".", substr(digits, n - k + 1L, n))
 }
 
-# The exact decimal expansion of non-negative finite doubles, as strings.
+# The exact decimal expansion of non-negative finite doubles, as strings,
+# with at least ten fraction digits for the rounding and no trailing zeros
+# beyond them.
 exact_decimal <- function(x) {
   stopifnot(all(is.finite(x)), all(x >= 0))
-  # x = f * 2^e with f below 1: at most 53 - e fraction digits.
-  e <- ifelse(x == 0, 0, floor(log2(x)) + 1)
-  digits <- as.integer(pmin(pmax(53 - e + 1, 10), 1100))
-  s <- sprintf("%.*f", digits, x)
-  # Drop trailing zeros, keeping ten fraction digits for the rounding.
-  sub("(\\.[0-9]{10}[0-9]*?)0*$", "\\1", s)
+  s <- vapply(x, exact_decimal_one, "", USE.NAMES = FALSE)
+  frac <- ifelse(grepl(".", s, fixed = TRUE), sub("^[^.]*\\.", "", s), "")
+  int <- sub("\\..*$", "", s)
+  frac <- sub("0+$", "", frac)
+  frac <- paste0(frac, strrep("0", pmax(10L - nchar(frac), 0L)))
+  paste0(int, ".", frac)
 }
 
 # Add one to non-negative decimal integer strings.
