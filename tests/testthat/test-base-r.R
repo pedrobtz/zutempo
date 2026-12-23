@@ -131,8 +131,43 @@ test_that("Instant to POSIXct is the double nearest the exact seconds", {
   )
 })
 
+test_that("the exact-decimal oracle gives Python's exact expansions", {
+  # Known answers from Python's decimal.Decimal(float), the doubles built
+  # from their bit patterns so that no decimal reader takes part.
+  from_hex <- function(h) {
+    bytes <- as.raw(strtoi(substring(h, seq(1, 15, 2), seq(2, 16, 2)), 16L))
+    readBin(bytes, "double", size = 8L, endian = "big")
+  }
+  x <- vapply(
+    c(
+      "3fb999999999999a", "3c30000000000000", "41d954fc4007e6b4",
+      "43300c671b1fffff", "43b0000000000000", "429f6ea086000200"
+    ),
+    from_hex,
+    0,
+    USE.NAMES = FALSE
+  )
+  expect_identical(
+    exact_decimal(x),
+    c(
+      "0.1000000000000000055511151231257827021181583404541015625",
+      "0.000000000000000000867361737988403547205962240695953369140625",
+      "1700000000.12345600128173828125",
+      "4517236603617279.0000000000",
+      "1152921504606846976.0000000000",
+      "8640000000000.5000000000"
+    )
+  )
+  # The smallest subnormal, 2^-1074: 1074 fraction digits, ending so.
+  tiny <- exact_decimal(from_hex("0000000000000001"))
+  expect_identical(nchar(tiny), 1076L)
+  expect_identical(
+    substring(tiny, nchar(tiny) - 24L),
+    "2506419718265533447265625"
+  )
+})
+
 test_that("POSIXct to Instant is the exact value rounded half to even (#142)", {
-  skip_without_exact_printf()
   # The glue these reach is the same as the tests above; the cost is the
   # oracle's R code, so the long gctorture run skips them.
   skip_if(identical(Sys.getenv("ZUTEMPO_GCTORTURE_SAMPLE"), "true"))
@@ -159,7 +194,6 @@ test_that("POSIXct to Instant is the exact value rounded half to even (#142)", {
 })
 
 test_that("Instant to POSIXct is the nearest double, by exact decimals (#142)", {
-  skip_without_exact_printf()
   # The glue these reach is the same as the tests above; the cost is the
   # oracle's R code, so the long gctorture run skips them.
   skip_if(identical(Sys.getenv("ZUTEMPO_GCTORTURE_SAMPLE"), "true"))

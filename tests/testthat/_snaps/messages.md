@@ -1,10 +1,18 @@
-# a range error names the failing element
+# tz errors name the zone and where it was looked for
 
     Code
-      plain_date(c(2026, 2026), 2, c(28, 31), overflow = "reject")
+      zoned_date_time("2026-03-07T12:00[Europe/Atlantis]")
     Condition
       Error:
-      ! 2026-02-31 is not a valid date (element 2)
+      ! time zone "Europe/Atlantis" is not in the database at <fixtures> (element 1)
+
+---
+
+    Code
+      .Call(zutempo:::C_ztp_r_tz_rule_utoff, "nonsense,,", 0)
+    Condition
+      Error:
+      ! cannot parse the TZ rule "nonsense,,"
 
 # a parse error names the element and the byte
 
@@ -38,37 +46,37 @@
       Error:
       ! cannot parse "2026-03-07T12:00+01:00:5[+01:00]" as a zoned date-time: expected two offset second digits at byte 25 (element 1)
 
-# a type error names the option and its choices
+# a range error names the failing element
 
     Code
-      temporal_round(plain_time("12:00"), "minute", rounding_mode = "up")
+      plain_date(c(2026, 2026), 2, c(28, 31), overflow = "reject")
     Condition
       Error:
-      ! `rounding_mode` must be one of "ceil", "floor", "expand", "trunc", "halfCeil", "halfFloor", "halfExpand", "halfTrunc", "halfEven", not "up"
+      ! 2026-02-31 is not a valid date (element 2)
+
+# with no database, the tz error lists every directory tried
+
+    Code
+      zoned_date_time(c("2026-03-07T12:00[UTC]", "2026-03-07T12:00[Asia/Tokyo]"))
+    Condition
+      Error:
+      ! no time zone database was found for "Asia/Tokyo"; looked in /usr/share/zoneinfo, <R_SHARE>/zoneinfo (element 2)
+
+# an error raised in the C glue carries its index in the text
+
+    Code
+      ztp_probe_fail("range", 3)
+    Condition
+      Error:
+      ! probe: a range error (element 3)
 
 ---
 
     Code
-      temporal_round(plain_time("12:00"))
+      ztp_probe_fail("range", 0)
     Condition
       Error:
-      ! `smallest_unit` is required
-
-# tz errors name the zone and where it was looked for
-
-    Code
-      zoned_date_time("2026-03-07T12:00[Europe/Atlantis]")
-    Condition
-      Error:
-      ! time zone "Europe/Atlantis" is not in the database at <fixtures> (element 1)
-
----
-
-    Code
-      .Call(zutempo:::C_ztp_r_tz_rule_utoff, "nonsense,,", 0)
-    Condition
-      Error:
-      ! cannot parse the TZ rule "nonsense,,"
+      ! probe: a range error
 
 # a damaged TZif file's tz error says what is wrong with it
 
@@ -166,27 +174,19 @@
       Error:
       ! the UTC offset +00:00:00.12 does not match the time zone "Europe/Dublin" at that local time (element 1)
 
-# with no database, the tz error lists every directory tried
+# a type error names the option and its choices
 
     Code
-      zoned_date_time(c("2026-03-07T12:00[UTC]", "2026-03-07T12:00[Asia/Tokyo]"))
+      temporal_round(plain_time("12:00"), "minute", rounding_mode = "up")
     Condition
       Error:
-      ! no time zone database was found for "Asia/Tokyo"; looked in /usr/share/zoneinfo, <R_SHARE>/zoneinfo (element 2)
-
-# an error raised in the C glue carries its index in the text
-
-    Code
-      ztp_probe_fail("range", 3)
-    Condition
-      Error:
-      ! probe: a range error (element 3)
+      ! `rounding_mode` must be one of "ceil", "floor", "expand", "trunc", "halfCeil", "halfFloor", "halfExpand", "halfTrunc", "halfEven", not "up"
 
 ---
 
     Code
-      ztp_probe_fail("range", 0)
+      temporal_round(plain_time("12:00"))
     Condition
       Error:
-      ! probe: a range error
+      ! `smallest_unit` is required
 

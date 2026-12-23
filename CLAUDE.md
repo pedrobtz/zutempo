@@ -348,7 +348,8 @@ release commit always gets. Every job tests the CI labels in its `if:`
 This package calls:
 
 - `R-CMD-check.yaml`: `r-cmd-check.yml@v1`, `profile: auto`, with a
-  Windows R-devel row in `runners` (full profile only). It also runs
+  Windows R-devel row and a Windows arm64 (`windows-11-arm`) row in
+  `runners` (full profile only). It also runs
   `R-CMD-check-no-int128`, the same check with
   `ZUTEMPO_CFLAGS=-DZUF_NO_INT128` in the environment, which
   `src/Makevars` adds to `PKG_CFLAGS` (`test-info.R` asserts that the flag
