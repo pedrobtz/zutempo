@@ -210,6 +210,13 @@ Design §4 is the reference. The layers, top down:
 - **Values are stored exactly in R's own vector types** (design §4.1). No
   bit reinterpretation, no 64-bit integers smuggled in doubles. 128-bit
   integers exist only inside C.
+- **What is loaded never changes how a number is read** (design §6.11). An
+  argument that takes a number goes through `ztp_as_field()`,
+  `ztp_is_field_like()` or `ztp_option_number()`, which look at the class
+  attribute alone. Never call `is.numeric()` or `as.double()` on a user's
+  value: they ask methods, and without bit64 they read an `integer64`'s bits
+  as a number. A new such argument goes in `number_sites()`
+  (`tests/testthat/helper-numbers.R`).
 - **Nanoseconds are normalised to `[0, 1e9)` with the floor convention**, so
   lexicographic order on (Re, Im) of a complex value is chronological order.
 - **Every `TZif` count and offset is bounds-checked against the file size**

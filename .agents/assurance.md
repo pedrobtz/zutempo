@@ -84,6 +84,7 @@ One row per boundary the package crosses. An oracle knows the answer:
 | ISO 8601 durations, decoding | polyfill `from` results; test262's Duration cases; fuzz round trip | tests/testthat/test-oracle-duration.R, tests/testthat/test-test262.R, tests/testthat/test-duration.R, tools/fuzz/duration.c |
 | RFC 9557 and duration strings, hostile input against a reference | the fuzz corpora replayed through temporal-polyfill, accept or reject and the result string compared | gap #140 |
 | Epoch nanoseconds decimal string, decoding | known answers at ±8.64e21 and ±1; test262's BigInt constructors up to 2^128 | tests/testthat/test-instant.R, tests/testthat/test-test262.R |
+| `integer64` and other packages' numbers, decoding, in every argument that takes a number | bits written by hand from decimal text, checked against bit64's own; the same call with a plain double, or with decimal text where no double is enough; the same table of calls in new processes with bit64, zuint or neither loaded | tests/testthat/test-numbers.R, tests/testthat/test-zuint.R |
 | Epoch nanoseconds, encoding | `epochNanoseconds` in the polyfill results | tests/testthat/test-oracle-instant.R, tests/testthat/test-oracle-zoned-date-time.R |
 | Epoch nanoseconds as zuint's integers, both ways | the integer computed by zuint's arithmetic, not from text: either side of 2^63 and 2^64 and at both ends of the range, and 500 random instants from their stored seconds and nanoseconds; round trip | tests/testthat/test-zuint.R |
 | TZif, fat, decoding | `zdump`'s transitions for 22 zones from pinned tzdata (`tzdata/transitions.tsv`), at every transition, and the offsets after the last one | tests/testthat/test-tz.R |
@@ -137,6 +138,7 @@ One row per limit the package enforces. "Straddled by" is the test of
 | Duration years, months and weeks below 2^32 | field value | tests/testthat/test-duration.R; test262 `argument-duration-max` and `argument-duration-out-of-range` |
 | Duration time part below 2^53 s, from fields and strings | ns | tests/testthat/test-duration.R, tests/testthat/test-arithmetic.R; test262 `Duration/max.js` |
 | Duration time part below 2^53 s, from difftime | seconds | gap #146 |
+| Integers a double field holds, all up to 2^53 | integer | tests/testthat/test-numbers.R: 2^53 + 1 in every argument, and 2^53 - 1, 2^53 and 2^53 + 2 in a duration's fields below the second, both signs; tests/testthat/test-zuint.R |
 | `rounding_increment`, 1 to 1e9 | count | gap #147 |
 | Rounding increment dividing its unit | count | tests/testthat/test-instant.R; test262 `valid-increments`, `invalid-increments` |
 | `fractional_second_digits`, 0 to 9 | digits | tests/testthat/test-strings.R, tests/testthat/test-conditions.R; test262 `fractionalseconddigits-*` |
