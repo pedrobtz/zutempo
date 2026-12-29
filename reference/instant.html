@@ -84,7 +84,8 @@ range is 10^8 days either side of the epoch. The constructor is
 <code>instant_from_epoch_milliseconds()</code>, integral milliseconds since the
 epoch; for
 <code>instant_from_epoch_nanoseconds()</code>, integral nanoseconds as numbers
-exact in a double or as decimal strings.</p></dd>
+exact in a double, as decimal strings, or as an <code>int128</code>, <code>int64</code>,
+<code>uint128</code> or <code>uint64</code> of the zuint package, which are read exactly.</p></dd>
 
 
 <dt id="arg-y">y<a class="anchor" aria-label="anchor" href="#arg-y"></a></dt>
@@ -119,6 +120,12 @@ vector of -1, 0 and 1.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] +275760-09-13T00:00:00Z</span>
 <span class="r-in"><span><span class="fu"><a href="temporal_fields.html">epoch_nanoseconds</a></span><span class="op">(</span><span class="fu">instant</span><span class="op">(</span><span class="st">"+275760-09-13T00:00Z"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "8640000000000000000000"</span>
+<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"zuint"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>  <span class="va">ns</span> <span class="op">&lt;-</span> <span class="fu"><a href="temporal_fields.html">epoch_nanoseconds</a></span><span class="op">(</span><span class="fu">instant</span><span class="op">(</span><span class="st">"2026-01-31T12:30Z"</span><span class="op">)</span>, type <span class="op">=</span> <span class="st">"int128"</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu">instant_from_epoch_nanoseconds</span><span class="op">(</span><span class="va">ns</span> <span class="op">+</span> <span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">}</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;zutempo_instant[1]&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 2026-01-31T12:30:00.000000001Z</span>
 <span class="r-in"><span><span class="fu">instant_compare</span><span class="op">(</span><span class="st">"1969-12-31T23:59:59Z"</span>, <span class="st">"1970-01-01T00:00Z"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] -1</span>
 </code></pre></div>

@@ -461,13 +461,13 @@ epoch_nanoseconds(x, ...)
 epoch_nanoseconds(x, ...)
 
 # S3 method for class 'zutempo_instant'
-epoch_nanoseconds(x, ...)
+epoch_nanoseconds(x, ..., type = "character")
 
 # S3 method for class 'zutempo_zoned_date_time'
 epoch_milliseconds(x, ...)
 
 # S3 method for class 'zutempo_zoned_date_time'
-epoch_nanoseconds(x, ...)
+epoch_nanoseconds(x, ..., type = "character")
 
 offset_nanoseconds(x, ...)
 
@@ -512,12 +512,21 @@ hours_in_day(x, ...)
 
   Passed on by the default method to the function it masks.
 
+- type:
+
+  For `epoch_nanoseconds()`, the type of the result: `"character"` (the
+  default) for decimal strings, or `"int128"` for an `int128` vector of
+  the zuint package, which sorts and computes as numbers. Without zuint,
+  `"int128"` is a `zutempo_type_error`. The type never depends on
+  whether zuint is installed.
+
 ## Value
 
 A vector of the length of `x`, with `NA` where `x` is `NA`:
 
 - character for `calendar_id()`, `era()`, `month_code()`, `offset()`,
-  `time_zone_id()` and `epoch_nanoseconds()`;
+  `time_zone_id()` and `epoch_nanoseconds()`, unless its `type` is
+  `"int128"`;
 
 - logical for `in_leap_year()` and `blank()`;
 
@@ -587,7 +596,8 @@ other `Math` functions are an error.
   1970-01-01T00:00Z, floored.
 
 - `epoch_nanoseconds()`: `epochNanoseconds`, the nanoseconds since
-  1970-01-01T00:00Z, as decimal strings: they do not fit in a double.
+  1970-01-01T00:00Z, as decimal strings or as zuint's `int128`: they do
+  not fit in a double.
 
 - `offset_nanoseconds()`: `offsetNanoseconds`, the zone's UTC offset.
 

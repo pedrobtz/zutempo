@@ -512,13 +512,13 @@ working on their own objects after zutempo is attached.</p>
 <span><span class="fu">epoch_nanoseconds</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'zutempo_instant'</span></span>
-<span><span class="fu">epoch_nanoseconds</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
+<span><span class="fu">epoch_nanoseconds</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span>, type <span class="op">=</span> <span class="st">"character"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'zutempo_zoned_date_time'</span></span>
 <span><span class="fu">epoch_milliseconds</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'zutempo_zoned_date_time'</span></span>
-<span><span class="fu">epoch_nanoseconds</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
+<span><span class="fu">epoch_nanoseconds</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span>, type <span class="op">=</span> <span class="st">"character"</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">offset_nanoseconds</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
@@ -564,11 +564,20 @@ working on their own objects after zutempo is attached.</p>
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Passed on by the default method to the function it masks.</p></dd>
 
+
+<dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
+<dd><p>For <code>epoch_nanoseconds()</code>, the type of the result:
+<code>"character"</code> (the default) for decimal strings, or <code>"int128"</code> for an
+<code>int128</code> vector of the zuint package, which sorts and computes as
+numbers. Without zuint, <code>"int128"</code> is a <code>zutempo_type_error</code>. The type
+never depends on whether zuint is installed.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A vector of the length of <code>x</code>, with <code>NA</code> where <code>x</code> is <code>NA</code>:</p><ul><li><p>character for <code>calendar_id()</code>, <code>era()</code>, <code>month_code()</code>, <code>offset()</code>,
-<code>time_zone_id()</code> and <code>epoch_nanoseconds()</code>;</p></li>
+<code>time_zone_id()</code> and <code>epoch_nanoseconds()</code>, unless its <code>type</code> is
+<code>"int128"</code>;</p></li>
 <li><p>logical for <code>in_leap_year()</code> and <code>blank()</code>;</p></li>
 <li><p>double for <code>epoch_milliseconds()</code>, <code>offset_nanoseconds()</code>,
 <code>hours_in_day()</code> and the duration fields, <code>years()</code> to
@@ -609,7 +618,8 @@ calendar.</p></li>
 <li><p><code>epoch_milliseconds()</code>: <code>epochMilliseconds</code>, the milliseconds since
 1970-01-01T00:00Z, floored.</p></li>
 <li><p><code>epoch_nanoseconds()</code>: <code>epochNanoseconds</code>, the nanoseconds since
-1970-01-01T00:00Z, as decimal strings: they do not fit in a double.</p></li>
+1970-01-01T00:00Z, as decimal strings or as zuint's <code>int128</code>: they do
+not fit in a double.</p></li>
 <li><p><code>offset_nanoseconds()</code>: <code>offsetNanoseconds</code>, the zone's UTC offset.</p></li>
 <li><p><code>offset()</code>: <code>offset</code>, the UTC offset as <code>"+HH:MM"</code>, with seconds if
 it has them.</p></li>

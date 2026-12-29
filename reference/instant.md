@@ -30,7 +30,9 @@ instant_compare(x, y)
   or `POSIXct` or `POSIXlt` value to take the exact time of. For
   `instant_from_epoch_milliseconds()`, integral milliseconds since the
   epoch; for `instant_from_epoch_nanoseconds()`, integral nanoseconds as
-  numbers exact in a double or as decimal strings.
+  numbers exact in a double, as decimal strings, or as an `int128`,
+  `int64`, `uint128` or `uint64` of the zuint package, which are read
+  exactly.
 
 - y:
 
@@ -85,6 +87,12 @@ instant_from_epoch_nanoseconds("8640000000000000000000")
 #> [1] +275760-09-13T00:00:00Z
 epoch_nanoseconds(instant("+275760-09-13T00:00Z"))
 #> [1] "8640000000000000000000"
+if (requireNamespace("zuint", quietly = TRUE)) {
+  ns <- epoch_nanoseconds(instant("2026-01-31T12:30Z"), type = "int128")
+  instant_from_epoch_nanoseconds(ns + 1)
+}
+#> <zutempo_instant[1]>
+#> [1] 2026-01-31T12:30:00.000000001Z
 instant_compare("1969-12-31T23:59:59Z", "1970-01-01T00:00Z")
 #> [1] -1
 ```
