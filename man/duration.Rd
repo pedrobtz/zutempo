@@ -27,7 +27,9 @@ duration_compare(x, y, relative_to = NULL)
 present), a \code{duration()} to return as is, or a \code{difftime}, whose exact
 seconds become seconds and nanoseconds.}
 
-\item{months, weeks, days, hours, minutes, seconds, milliseconds, microseconds, nanoseconds}{The remaining fields, 0 by default.}
+\item{months, weeks, days, hours, minutes, seconds, milliseconds, microseconds, nanoseconds}{The remaining fields, 0 by default. A 64-bit integer that no double
+equals, possible only beyond 2^53, is a \code{zutempo_range_error}: split it
+into larger units first.}
 
 \item{...}{Must be empty.}
 

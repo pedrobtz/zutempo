@@ -96,10 +96,11 @@ SEXP ztp_r_instant_from_epoch_ms(SEXP ms)
     return out;
 }
 
-/* From doubles (exact integers only) or decimal strings. */
+/* From doubles (exact integers only), integer64 or decimal strings. */
 SEXP ztp_r_instant_from_epoch_ns(SEXP x)
 {
     R_xlen_t n = ztp_r_arg(x, TYPEOF(x) == STRSXP ? STRSXP : REALSXP, -1, "x");
+    bool integers = TYPEOF(x) == STRSXP || ztp_r_is_integer64(x);
     SEXP out = PROTECT(Rf_allocVector(CPLXSXP, n));
     Rcomplex *po = COMPLEX(out);
     ztp_ctx ctx;
@@ -107,20 +108,10 @@ SEXP ztp_r_instant_from_epoch_ns(SEXP x)
     ztp_ctx_init(&ctx);
     for (R_xlen_t i = 0; i < n; i++) {
         zuf_i128 ns;
-        if (TYPEOF(x) == STRSXP) {
-            const char *s;
-            zuf_result r;
-            if (STRING_ELT(x, i) == NA_STRING) {
+        if (integers) {
+            if (!ztp_r_integer_get(&ctx, x, i, &ns)) {
                 ztp_r_instant_put_na(po, i);
                 continue;
-            }
-            s = Rf_translateCharUTF8(STRING_ELT(x, i));
-            r = zuf_parse_i128(s, s + strlen(s), &ns);
-            if (r.status != ZUF_OK || r.ptr != s + strlen(s)) {
-                ztp_fail(&ctx, ZTP_ERR_RANGE, (size_t)i + 1,
-                         "\"%.*s\" is not a decimal integer",
-                         (int)ztp_utf8_prefix(s, strlen(s), 40), s);
-                ztp_r_raise(&ctx);
             }
         } else {
             double v = REAL(x)[i];

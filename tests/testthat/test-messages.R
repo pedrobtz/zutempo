@@ -19,6 +19,21 @@ test_that("a parse error names the element and the byte", {
   )
 })
 
+test_that("a number that a field does not take says why (#183)", {
+  expect_snapshot(
+    duration(nanoseconds = int64_storage(c("1", "9007199254740993"))),
+    error = TRUE
+  )
+  expect_snapshot(
+    duration(hours = structure(5, class = "units")),
+    error = TRUE
+  )
+  expect_snapshot(
+    instant_from_epoch_nanoseconds(strrep("9", 39)),
+    error = TRUE
+  )
+})
+
 test_that("a type error names the option and its choices", {
   expect_snapshot(
     temporal_round(plain_time("12:00"), "minute", rounding_mode = "up"),

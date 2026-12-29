@@ -190,3 +190,27 @@
       Error:
       ! `smallest_unit` is required
 
+# a number that a field does not take says why (#183)
+
+    Code
+      duration(nanoseconds = int64_storage(c("1", "9007199254740993")))
+    Condition
+      Error:
+      ! `nanoseconds` is 9007199254740993, an integer beyond 2^53 that no double equals (element 2)
+
+---
+
+    Code
+      duration(hours = structure(5, class = "units"))
+    Condition
+      Error:
+      ! `hours` must be a plain number, not an object of class units
+
+---
+
+    Code
+      instant_from_epoch_nanoseconds(strrep("9", 39))
+    Condition
+      Error:
+      ! "999999999999999999999999999999999999999" is out of range (element 1)
+

@@ -14,8 +14,9 @@
 #'   `instant_from_epoch_milliseconds()`, integral milliseconds since the
 #'   epoch; for
 #'   `instant_from_epoch_nanoseconds()`, integral nanoseconds as numbers
-#'   exact in a double, as decimal strings, or as an `int128`, `int64`,
-#'   `uint128` or `uint64` of the zuint package, which are read exactly.
+#'   exact in a double, as decimal strings, as `integer64` of the bit64
+#'   package, or as an `int128`, `int64`, `uint128` or `uint64` of the zuint
+#'   package. All but the doubles are read exactly, whatever their size.
 #' @param y An `instant()` or a string, for `instant_compare()`.
 #' @return An `instant()` vector; `instant_compare()` returns an integer
 #'   vector of -1, 0 and 1.
@@ -25,6 +26,9 @@
 #' instant_from_epoch_milliseconds(0)
 #' instant_from_epoch_nanoseconds("8640000000000000000000")
 #' epoch_nanoseconds(instant("+275760-09-13T00:00Z"))
+#' if (requireNamespace("bit64", quietly = TRUE)) {
+#'   instant_from_epoch_nanoseconds(bit64::as.integer64("1767225600123456789"))
+#' }
 #' if (requireNamespace("zuint", quietly = TRUE)) {
 #'   ns <- epoch_nanoseconds(instant("2026-01-31T12:30Z"), type = "int128")
 #'   instant_from_epoch_nanoseconds(ns + 1)
@@ -76,18 +80,20 @@ instant_from_epoch_milliseconds <- function(x) {
 #' @rdname instant
 #' @export
 instant_from_epoch_nanoseconds <- function(x) {
-  if (inherits(x, ztp_zuint_classes)) {
-    x <- ztp_zuint_text(x)
-  } else if (!is.character(x)) {
-    x <- ztp_as_field(x, "x")
-  }
+  # The integers a double may not hold stay as they are, or become text.
+  x <- switch(
+    ztp_number_storage(x),
+    integer64 = x,
+    zuint = ztp_zuint_text(x),
+    if (is.character(x)) x else ztp_as_field(x, "x")
+  )
   new_instant(.Call(C_ztp_r_instant_from_epoch_ns, x))
 }
 
-# The integers of zuint, a suggested package (design 6.9). They pass as
-# decimal text through zuint's own functions: their storage is the bits of
-# the integers in doubles, and as.double() would round them.
-ztp_zuint_classes <- c("zu_int64", "zu_uint64", "zu_int128", "zu_uint128")
+# The integers of zuint, a suggested package (design 6.9), but for int64,
+# which is an integer64 and is read as one. They pass as decimal text through
+# zuint's own functions, so that zutempo need not know their storage.
+ztp_zuint_classes <- c("zu_uint64", "zu_int128", "zu_uint128")
 
 ztp_has_zuint <- function() requireNamespace("zuint", quietly = TRUE)
 

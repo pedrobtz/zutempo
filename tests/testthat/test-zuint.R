@@ -108,9 +108,9 @@ test_that("instant_from_epoch_nanoseconds() reads each zuint integer exactly", {
 test_that("reading a zuint vector loads zuint, which holds its methods", {
   skip_if_not_installed("zuint")
   # As for a vector read from a file. In a new session as.character() has no
-  # method for it, and the NA, which is stored as -0, was read as 1970.
+  # method for it. An int64 needs none (test-numbers.R).
   # Unloading leaves the methods in this session, so look at the namespace.
-  x <- zuint::int64(c("1767225600123456789", NA))
+  x <- zuint::uint64(c("1767225600123456789", NA))
   unloadNamespace("zuint")
   withr::defer(loadNamespace("zuint"))
   expect_false(isNamespaceLoaded("zuint"))
@@ -193,10 +193,11 @@ test_that("without zuint its integers are a type error, both ways", {
     class = "zutempo_type_error"
   )
   expect_identical(epoch_nanoseconds(x), "1000000000")
-  # The storage of a zuint vector read from a file: an int64 NA is the
-  # double -0, and an int128 is a complex number.
+  # The storage of a zuint vector read from a file: an int128 is a complex
+  # number. An int64 is an integer64, and needs no zuint.
+  int64 <- int64_storage(c("1000000000", NA), c("zu_int64", "integer64"))
+  expect_identical(instant_from_epoch_nanoseconds(int64), c(x, NA))
   stored <- list(
-    structure(-0, class = c("zu_int64", "integer64")),
     structure(5e-324, class = "zu_uint64"),
     structure(complex(real = 5e-324, imaginary = 0), class = "zu_int128"),
     structure(complex(real = 5e-324, imaginary = 0), class = "zu_uint128")
@@ -207,7 +208,63 @@ test_that("without zuint its integers are a type error, both ways", {
       class = "zutempo_type_error",
       info = class(x)[1L]
     )
+    expect_error(
+      duration(hours = x),
+      class = "zutempo_type_error",
+      info = class(x)[1L]
+    )
   }
+})
+
+test_that("zuint's wider integers are numbers in every argument (#183)", {
+  skip_if_not_installed("zuint")
+  sites <- number_sites()
+  makes <- list(
+    uint64 = zuint::uint64,
+    int128 = zuint::int128,
+    uint128 = zuint::uint128
+  )
+  for (type in names(makes)) {
+    make <- makes[[type]]
+    unsigned <- startsWith(type, "u")
+    values <- function(x) if (unsigned) x[!grepl("-", x)] else x
+    expect_identical(
+      number_site_calls(sites, function(x) make(values(x))),
+      number_site_calls(sites, function(x) as.double(values(x))),
+      info = type
+    )
+    # Either side of 2^53, and a power of two that a double equals.
+    held <- c("9007199254740991", "9007199254740992", "9223372036854775808")
+    expect_identical(
+      duration(nanoseconds = make(held)),
+      duration(nanoseconds = c(2^53 - 1, 2^53, 2^63))
+    )
+    err <- expect_error(
+      duration(nanoseconds = make(c("1", "9007199254740993"))),
+      class = "zutempo_range_error"
+    )
+    expect_identical(err$index, 2)
+  }
+  # Beyond int128, which the reader does not hold.
+  huge <- zuint::uint128("340282366920938463463374607431768211454")
+  expect_error(plain_date(huge, 1, 1), class = "zutempo_range_error")
+  err <- expect_error(
+    format(plain_time("12:00"), fractional_second_digits = huge),
+    class = "zutempo_range_error"
+  )
+  expect_identical(err$option, "fractional_second_digits")
+})
+
+test_that("zuint's decimal128 is refused, not rounded (#183)", {
+  skip_if_not_installed("zuint", "0.1.0")
+  x <- zuint::decimal128("1767225600123456789")
+  expect_error(instant_from_epoch_nanoseconds(x), class = "zutempo_type_error")
+  expect_error(duration(nanoseconds = x), class = "zutempo_type_error")
+  # The way in is its text.
+  expect_identical(
+    instant_from_epoch_nanoseconds(as.character(x)),
+    instant("2026-01-01T00:00:00.123456789Z")
+  )
 })
 
 test_that("a `type` that is not one of the two is a type error", {

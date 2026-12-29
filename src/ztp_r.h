@@ -114,6 +114,22 @@ R_xlen_t ztp_r_zoned_arg(SEXP x, SEXP codes, SEXP zones, R_xlen_t n);
 /* The codes and table alone, for n elements. */
 void ztp_r_zone_codes_arg(SEXP codes, SEXP zones, R_xlen_t n);
 
+/* --- integers wider than a double (design 6.11) --------------------------
+
+   bit64's integer64, and zuint's int64, which has that class too, hold the
+   64 bits of each integer in the elements of a double vector, with
+   INT64_MIN for NA. zuint's other integers arrive as decimal text. */
+
+static inline bool ztp_r_is_integer64(SEXP x)
+{
+    return TYPEOF(x) == REALSXP && Rf_inherits(x, "integer64");
+}
+
+/* Element i of an integer64 vector, or of a character vector of decimal
+   integers: false for NA. Text that is not an integer of at most 128 bits
+   is a zutempo_range_error. The caller has checked the type. */
+bool ztp_r_integer_get(ztp_ctx *ctx, SEXP x, R_xlen_t i, zuf_i128 *out);
+
 /* --- stored values (design 4.1) -----------------------------------------
 
    Each getter reads element i of a vector in a type's stored form: false
@@ -220,6 +236,7 @@ static inline bool ztp_r_duration_get(SEXP list, R_xlen_t i, ztp_duration *d)
 
 /* .Call entry points, registered in init.c. */
 SEXP ztp_r_info(void);
+SEXP ztp_r_integer_to_double(SEXP x, SEXP name);
 SEXP ztp_r_probe_civil(SEXP days);
 SEXP ztp_r_probe_mul(SEXP a, SEXP b);
 SEXP ztp_r_probe_fail(SEXP kind, SEXP index);

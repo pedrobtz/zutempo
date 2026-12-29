@@ -163,21 +163,27 @@ ztp_increment <- function(rounding_increment, maximum, inclusive) {
   increment
 }
 
+# A numeric option as one double, NA when it is not a single number. An
+# integer that no double equals is beyond every option's range, and so is Inf.
+ztp_option_number <- function(x) {
+  if (!ztp_is_field_like(x) || length(x) != 1L) {
+    return(NA_real_)
+  }
+  tryCatch(ztp_as_field(x, "x"), zutempo_range_error = function(e) Inf)
+}
+
 # GetRoundingIncrementOption alone: a positive integer up to 10^9. A date
 # unit has no maximum, so this is the whole check for its increment.
 ztp_increment_value <- function(rounding_increment) {
-  if (
-    !is.numeric(rounding_increment) ||
-      length(rounding_increment) != 1L ||
-      is.na(rounding_increment)
-  ) {
+  increment <- ztp_option_number(rounding_increment)
+  if (is.na(increment)) {
     stop_zutempo(
       "`rounding_increment` must be a single number",
       kind = "type",
       option = "rounding_increment"
     )
   }
-  increment <- trunc(rounding_increment)
+  increment <- trunc(increment)
   if (!is.finite(increment) || increment < 1 || increment > 1e9) {
     stop_zutempo(
       "`rounding_increment` must be between 1 and 1000000000",
@@ -185,7 +191,7 @@ ztp_increment_value <- function(rounding_increment) {
       option = "rounding_increment"
     )
   }
-  as.double(increment)
+  increment
 }
 
 # The increment for rounding to the unit with code `smallest`, as since(),
@@ -299,7 +305,8 @@ ztp_fractional_digits <- function(fractional_second_digits) {
       option = "fractional_second_digits"
     )
   }
-  if (!is.numeric(x) || length(x) != 1L || is.na(x)) {
+  x <- ztp_option_number(x)
+  if (is.na(x)) {
     stop_zutempo(
       "`fractional_second_digits` must be \"auto\" or a single number",
       kind = "type",

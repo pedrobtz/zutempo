@@ -18,6 +18,7 @@
 
 static const R_CallMethodDef call_methods[] = {
     {"ztp_r_info", (DL_FUNC)&ztp_r_info, 0},
+    {"ztp_r_integer_to_double", (DL_FUNC)&ztp_r_integer_to_double, 2},
     {"ztp_r_probe_civil", (DL_FUNC)&ztp_r_probe_civil, 1},
     {"ztp_r_probe_mul", (DL_FUNC)&ztp_r_probe_mul, 2},
     {"ztp_r_probe_fail", (DL_FUNC)&ztp_r_probe_fail, 2},

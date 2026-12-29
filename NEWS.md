@@ -7,6 +7,18 @@
 * `instant_from_epoch_nanoseconds()` reads zuint's `int64`, `uint64`,
   `int128` and `uint128` exactly. It rounded them to a double or, with zuint
   not loaded, read an `int64` `NA` as 1970 (#182).
+* 64-bit integers, bit64's `integer64` and zuint's `int64`, are read exactly
+  in every argument that takes a number, whether or not bit64 or zuint is
+  loaded. With neither loaded, as after `readRDS()`, the year 2026 was read
+  as 0 and `NA` as 0 or 1970; with bit64 loaded,
+  `instant_from_epoch_nanoseconds()` rounded (#183).
+* A field that is given an integer beyond 2^53 that no double equals, such as
+  `duration(nanoseconds = )` with 2^53 + 1 as an `integer64`, is now a
+  `zutempo_range_error`. It was rounded (#183).
+* A number of a class zutempo does not know, such as those of the units and
+  lubridate packages or zuint's `decimal128`, is now a `zutempo_type_error`.
+  Its storage was read as the number, so 5 minutes could be 5 hours. Classes
+  that only label or print a number are still read (#183).
 
 # zutempo 0.1.0
 
