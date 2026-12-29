@@ -193,7 +193,7 @@ each result checkable against the reference implementations (§11).
   `zutempo`'s.
 - **`zuint`** (RFC 0009, as revised on 2026-10-14): `Suggests` only.
   `epoch_nanoseconds()` returns decimal text, and a `zuint` `int128` when
-  asked with `type = "int128"` (§6.9: a proposal, and what 0.1.0 does). No
+  asked with `type = "int128"` (§6.9, with what 0.1.0 does). No
   R value of `zutempo` is a `zuint` vector (§4.1).
   `zuint` and `zutempo` share `zufast/wide.h`, so neither depends on the
   other for arithmetic, and `zutempo` never waits for `zuint`.
@@ -549,7 +549,7 @@ The last two are choices this RFC makes:
 
 - *What 0.1.0 does:* it returns decimal strings always, and knows nothing of
   `zuint`, which did not exist (maintainer, 2026-10-15).
-- *Proposed 2026-12-29, awaiting the maintainer*
+- *Decided 2026-12-29 (maintainer)*
   ([#182](https://github.com/pedrobtz/zutempo/issues/182)):
   `epoch_nanoseconds(x, type = "int128")` asks for an `int128`, and the
   default stays `"character"`. A script then returns the same type on every
@@ -851,7 +851,7 @@ exactly is not taken.
 | D7 | Calendars | ISO 8601 only |
 | D8 | R names | Temporal's, in snake case (§5) |
 | D9 | Licence | MIT |
-| D10 | `zuint` | `Suggests` only, for `epoch_nanoseconds()`. 0.1.0 returns text and does not use it. Proposed, awaiting the maintainer: on request, `type = "int128"` (§6.9) |
+| D10 | `zuint` | `Suggests` only, for `epoch_nanoseconds()`. 0.1.0 returns text and does not use it. Since then, on request (maintainer, 2026-12-29): `type = "int128"` (§6.9) |
 | D11 | Name | `zutempo`: short and unused, with "Temporal" in the Title field; `tempo` is unusable because CRAN has `TEMPO` |
 
 ## 17. Open questions

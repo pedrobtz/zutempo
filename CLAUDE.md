@@ -88,7 +88,8 @@ The package is at `0.1.0`, its first CRAN release, and is in `Pre-flight`.
 Bump to `0.1.0.9000` only after CRAN accepts it, never before.
 
 `zutempo` depends on `zufast (>= 0.1.1)` through `LinkingTo`, installed from
-CRAN; there is no `Remotes:` field. The fuzz jobs compile against zufast's
+CRAN; `Remotes:` is for zuint only, which is
+in `Suggests` (`epoch_nanoseconds(type = "int128")`) and on r-universe. The fuzz jobs compile against zufast's
 headers at its `0.1.1` tag. Nothing depends on `zutempo` yet. The C table for other packages (design §7) comes
 after 0.1.0.
 
