@@ -69,6 +69,25 @@ day, but has no <code><a href="https://rdrr.io/r/base/Extremes.html" class="exte
 <code><a href="https://rdrr.io/r/base/rank.html" class="external-link">rank()</a></code> compares with operators, so use <code>rank(xtfrm(x))</code>.</p>
     </div>
     <div class="section level2">
+    <h2 id="numbers">Numbers<a class="anchor" aria-label="anchor" href="#numbers"></a></h2>
+
+
+<p>An argument that takes a number takes R's integers and doubles, and 64-bit
+integers: <code>integer64</code> of the bit64 package, and <code>int64</code>, <code>uint64</code>,
+<code>int128</code> and <code>uint128</code> of the zuint package. An <code>integer64</code> or <code>int64</code> is
+read from its storage, so the result is the same whether or not its
+package is loaded.</p><ul><li><p><code><a href="instant.html">instant_from_epoch_nanoseconds()</a></code> reads every such integer exactly.</p></li>
+<li><p>Everywhere else the number becomes a double, as in Temporal. An integer
+beyond 2^53 that no double equals is a <code>zutempo_range_error</code>, never
+rounded.</p></li>
+</ul><p>A number of a class zutempo does not know, such as one with units, is a
+<code>zutempo_type_error</code>: convert it to a plain number first. Classes that
+only label or print a number are read as the number: those of <code><a href="https://rdrr.io/r/base/AsIs.html" class="external-link">I()</a></code>,
+<code><a href="https://rdrr.io/r/base/table.html" class="external-link">table()</a></code>, <code><a href="https://rdrr.io/r/stats/ts.html" class="external-link">ts()</a></code> and the like, the labels of the haven and Hmisc
+packages, and any class that extends <code>"numeric"</code>, <code>"double"</code> or
+<code>"integer"</code>.</p>
+    </div>
+    <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p>Useful links:</p><ul><li><p><a href="https://pedrobtz.github.io/zutempo/">https://pedrobtz.github.io/zutempo/</a></p></li>
 <li><p><a href="https://github.com/pedrobtz/zutempo" class="external-link">https://github.com/pedrobtz/zutempo</a></p></li>

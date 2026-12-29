@@ -50,6 +50,30 @@ has no `compare()` in Temporal: it sorts by month and day, but has no
 [`rank()`](https://rdrr.io/r/base/rank.html) compares with operators, so
 use `rank(xtfrm(x))`.
 
+## Numbers
+
+An argument that takes a number takes R's integers and doubles, and
+64-bit integers: `integer64` of the bit64 package, and `int64`,
+`uint64`, `int128` and `uint128` of the zuint package. An `integer64` or
+`int64` is read from its storage, so the result is the same whether or
+not its package is loaded.
+
+- [`instant_from_epoch_nanoseconds()`](https://pedrobtz.github.io/zutempo/reference/instant.md)
+  reads every such integer exactly.
+
+- Everywhere else the number becomes a double, as in Temporal. An
+  integer beyond 2^53 that no double equals is a `zutempo_range_error`,
+  never rounded.
+
+A number of a class zutempo does not know, such as one with units, is a
+`zutempo_type_error`: convert it to a plain number first. Classes that
+only label or print a number are read as the number: those of
+[`I()`](https://rdrr.io/r/base/AsIs.html),
+[`table()`](https://rdrr.io/r/base/table.html),
+[`ts()`](https://rdrr.io/r/stats/ts.html) and the like, the labels of
+the haven and Hmisc packages, and any class that extends `"numeric"`,
+`"double"` or `"integer"`.
+
 ## See also
 
 Useful links:
