@@ -4,7 +4,7 @@
 
 # The classes stored as a bare atomic vector with only a class attribute:
 # the plain types and the instant. They share this file's methods and the
-# vctrs registration, and a value of one is never a field.
+# vctrs registration.
 ztp_atomic_classes <- c(
   "zutempo_plain_date",
   "zutempo_plain_time",
@@ -44,10 +44,6 @@ ztp_restore <- function(data, template) {
   }
   class(data) <- oldClass(template)
   data
-}
-
-ztp_is_atomic_class <- function(x) {
-  inherits(x, ztp_atomic_classes)
 }
 
 ztp_check_same_class <- function(x, value, what) {
@@ -133,22 +129,76 @@ ztp_is_bare_na <- function(x) {
   is.logical(x) && !is.object(x) && length(x) > 0L && all(is.na(x))
 }
 
-# A field argument: numeric, or a logical vector of NAs (R's bare NA).
-ztp_is_field_like <- function(x) {
-  !ztp_is_atomic_class(x) && (is.numeric(x) || (is.logical(x) && all(is.na(x))))
+# Classes whose storage is the number they stand for: base R's, and the
+# labels of Hmisc. A class that is or extends "numeric", "double" or
+# "integer" says so itself, as haven's labels and tibble's num() do.
+ztp_plain_number_classes <- c(
+  "AsIs",
+  "noquote",
+  "roman",
+  "octmode",
+  "hexmode",
+  "table",
+  "xtabs",
+  "summaryDefault",
+  "ts",
+  "labelled"
+)
+ztp_number_base_classes <- c("numeric", "double", "integer")
+# Never a number, whatever else the class names.
+ztp_not_number_classes <- c("factor", "Date", "POSIXt", "difftime")
+
+# How a number is stored (design 6.11): "plain" when the storage is the
+# number, "integer64" for the bits of 64-bit integers in doubles, "zuint" for
+# the wider integers of zuint, and "none" for what is not a number, or is one
+# of a class zutempo does not know. The class alone decides: is.numeric() and
+# as.double() would ask the methods that happen to be loaded (#183).
+ztp_number_storage <- function(x) {
+  class <- oldClass(x)
+  if (any(class %in% ztp_zuint_classes)) {
+    return("zuint")
+  }
+  if ("integer64" %in% class) {
+    return(if (is.double(x)) "integer64" else "none")
+  }
+  plain <- if (is.logical(x)) {
+    # R's bare NA.
+    all(is.na(x))
+  } else {
+    typeof(x) %in%
+      c("integer", "double") &&
+      !any(class %in% ztp_not_number_classes) &&
+      (all(class %in% ztp_plain_number_classes) ||
+        any(class %in% ztp_number_base_classes))
+  }
+  if (plain) "plain" else "none"
 }
 
+# A field argument: a number, or a logical vector of NAs.
+ztp_is_field_like <- function(x) {
+  ztp_number_storage(x) != "none"
+}
+
+# A field argument as doubles. An integer that no double equals is a
+# zutempo_range_error, never rounded.
 ztp_as_field <- function(x, name) {
   if (is.null(x)) {
     return(NULL)
   }
-  if (!ztp_is_field_like(x)) {
+  switch(
+    ztp_number_storage(x),
+    plain = as.double(unclass(x)),
+    integer64 = .Call(C_ztp_r_integer_to_double, x, name),
+    zuint = .Call(C_ztp_r_integer_to_double, ztp_zuint_text(x), name),
     stop_zutempo(
-      sprintf("`%s` must be numeric, not %s", name, class(x)[1L]),
+      sprintf(
+        "`%s` must be a plain number, not an object of class %s",
+        name,
+        class(x)[1L]
+      ),
       kind = "type"
     )
-  }
-  as.double(x)
+  )
 }
 
 # IsPartialTemporalObject and PrepareCalendarFields with ~partial~: the

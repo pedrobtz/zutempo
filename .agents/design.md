@@ -559,9 +559,10 @@ The last two are choices this RFC makes:
   exactly, so the round trip works. A value out of range, `uint128` beyond
   `int128` included, is a `zutempo_range_error`.
 - Values pass as decimal text, through `zuint::int128()` and `zuint`'s
-  `as.character()` method. So `zutempo` does not know `zuint`'s storage, and
-  no bits are reinterpreted (§4.1). `zuint`'s C interface has no function
-  that makes a vector, and would need `LinkingTo`, a hard dependency.
+  `as.character()` method. So `zutempo` does not know `zuint`'s storage, but
+  for `int64`, which is an `integer64` (§6.11). `zuint`'s C interface has no
+  function that makes a vector, and would need `LinkingTo`, a hard
+  dependency.
 - An instant needs 74 bits, so `int64` is not offered: it ends in 2262.
 - `NA` is `NA` both ways, and names are dropped, as for text.
 
@@ -600,6 +601,49 @@ them. The reverse direction is the constructors: `plain_date(<Date>)`,
 `instant(<POSIXct>)`, `zoned_date_time(<POSIXct>)` and
 `duration(<difftime>)`. These methods sit outside §5's naming rule,
 since they are R's generics, not Temporal members.
+
+### 6.11 Numbers as arguments
+
+R has no 64-bit integer. Packages keep one in the bits of a double, under a
+class whose methods say what it means. `is.numeric()` and `as.double()` ask
+those methods only when the package is loaded. In 0.1.0 an `integer64` from
+`readRDS()` was therefore read as its storage, 2026 as 0 and `NA` as 0 or
+1970, and with bit64 loaded epoch nanoseconds were rounded.
+
+*Decided 2026-12-29 (maintainer)*
+([#183](https://github.com/pedrobtz/zutempo/issues/183)): `integer64` is
+read exactly, everywhere, from its storage, so that no result depends on what
+is loaded. The rest of this section applies that rule to the other cases, and
+was settled in the same pull request. `ztp_number_storage()` tells how a
+number is stored from its class attribute alone, and every argument that takes
+a number goes through it:
+
+| Class | Read as |
+| --- | --- |
+| none, or a class whose storage is the number | the storage, as doubles |
+| `integer64`, under `zuint`'s class (`int64`) or not | the 64 bits, in C, with the lowest integer as `NA` |
+| `zuint`'s `uint64`, `int128`, `uint128` | decimal text, through `zuint`, which must be installed |
+| any other | a `zutempo_type_error` |
+
+- *An integer no double equals.* Fields are doubles in the specification
+  (§4.1), so none holds 2⁵³ + 1. It is a `zutempo_range_error` with the
+  element's index. Rounding would be silent, and moving the excess to a
+  larger unit would change the fields that were given. Only a duration's
+  milliseconds, microseconds and nanoseconds may exceed 2⁵³. Every other
+  field, epoch milliseconds and both numeric options end below it, so there
+  such an integer is out of range anyway.
+- *Epoch nanoseconds* are integers in C, so every `integer64` is exact.
+- *Classes whose storage is the number* are a list of base R's that label or
+  print one (`I()`, `noquote()`, `table()`, `ts()`, ...), Hmisc's label, and
+  any class that extends `numeric`, `double` or `integer`, as haven's labels
+  and tibble's `num()` do. Methods for them are not asked either.
+- *Other classes* are refused, as `Date` and `difftime` are. Their storage is
+  in a unit or a scale only their package knows: 5 minutes of `units` was
+  read as 5 hours, a `lubridate` duration's seconds as years. `zuint`'s
+  `decimal128` is one: its text is read exactly.
+- This reads the bits of another package's class. §4.1 is about `zutempo`'s
+  own values, which hold no such bits. bit64 and `zuint` both document this
+  storage.
 
 ## 7. The C table, after v0.1.0
 
@@ -853,6 +897,7 @@ exactly is not taken.
 | D9 | Licence | MIT |
 | D10 | `zuint` | `Suggests` only, for `epoch_nanoseconds()`. 0.1.0 returns text and does not use it. Since then, on request (maintainer, 2026-12-29): `type = "int128"` (§6.9) |
 | D11 | Name | `zutempo`: short and unused, with "Temporal" in the Title field; `tempo` is unusable because CRAN has `TEMPO` |
+| D12 | Numbers of other packages | `integer64` from its bits, whatever is loaded (maintainer, 2026-12-29); a class not known is refused (§6.11) |
 
 ## 17. Open questions
 

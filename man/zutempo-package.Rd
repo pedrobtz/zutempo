@@ -32,6 +32,28 @@ day, but has no \code{min()}, \code{max()} or \code{range()}.
 \code{rank()} compares with operators, so use \code{rank(xtfrm(x))}.
 }
 
+\section{Numbers}{
+
+An argument that takes a number takes R's integers and doubles, and 64-bit
+integers: \code{integer64} of the bit64 package, and \code{int64}, \code{uint64},
+\code{int128} and \code{uint128} of the zuint package. An \code{integer64} or \code{int64} is
+read from its storage, so the result is the same whether or not its
+package is loaded.
+\itemize{
+\item \code{\link[=instant_from_epoch_nanoseconds]{instant_from_epoch_nanoseconds()}} reads every such integer exactly.
+\item Everywhere else the number becomes a double, as in Temporal. An integer
+beyond 2^53 that no double equals is a \code{zutempo_range_error}, never
+rounded.
+}
+
+A number of a class zutempo does not know, such as one with units, is a
+\code{zutempo_type_error}: convert it to a plain number first. Classes that
+only label or print a number are read as the number: those of \code{I()},
+\code{table()}, \code{ts()} and the like, the labels of the haven and Hmisc
+packages, and any class that extends \code{"numeric"}, \code{"double"} or
+\code{"integer"}.
+}
+
 \seealso{
 Useful links:
 \itemize{

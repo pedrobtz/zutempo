@@ -1,4 +1,5 @@
-/* ztp_r_common.c -- raising conditions, and zutempo_info()'s native part. */
+/* ztp_r_common.c -- raising conditions, checking arguments, reading
+   integers wider than a double, and zutempo_info()'s native part. */
 
 #include "ztp_r.h"
 #include "ztp_probe.h"
@@ -6,6 +7,7 @@
 #include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
+#include <string.h>
 
 void ztp_r_raise(const ztp_ctx *ctx)
 {
@@ -149,6 +151,72 @@ void ztp_r_zone_codes_arg(SEXP codes, SEXP zones, R_xlen_t len)
         if (pc[i] != NA_INTEGER && (pc[i] < 1 || pc[i] > nz))
             ztp_r_type_error(i + 1, "the value is not a valid %s: its zone code is out of range",
                              "zoned_date_time()");
+}
+
+bool ztp_r_integer_get(ztp_ctx *ctx, SEXP x, R_xlen_t i, zuf_i128 *out)
+{
+    const char *s;
+    size_t len;
+    zuf_result r;
+
+    if (TYPEOF(x) == REALSXP) {
+        /* Copied as bytes: read as a double, an integer with the bits of a
+           signalling NaN could change on its way. */
+        int64_t v;
+        memcpy(&v, REAL(x) + i, sizeof v);
+        if (v == INT64_MIN) return false;
+        *out = zuf_i128_from_i64(v);
+        return true;
+    }
+    if (STRING_ELT(x, i) == NA_STRING) return false;
+    s = Rf_translateCharUTF8(STRING_ELT(x, i));
+    len = strlen(s);
+    r = zuf_parse_i128(s, s + len, out);
+    if (r.status != ZUF_OK || r.ptr != s + len) {
+        ztp_fail(ctx, ZTP_ERR_RANGE, (size_t)i + 1, "\"%.*s\" is %s",
+                 (int)ztp_utf8_prefix(s, len, 40), s,
+                 r.status == ZUF_ERR_RANGE && r.ptr == s + len ? "out of range"
+                                                               : "not a decimal integer");
+        ztp_r_raise(ctx);
+    }
+    return true;
+}
+
+/* Integers for an argument that the engine takes as doubles: x as for
+   ztp_r_integer_get(), name the argument's. An integer that no double equals
+   is a zutempo_range_error, never rounded. */
+SEXP ztp_r_integer_to_double(SEXP x, SEXP name)
+{
+    const char *arg;
+    R_xlen_t n;
+    SEXP out;
+    double *po;
+    ztp_ctx ctx;
+
+    if (!ztp_r_is_integer64(x)) ztp_r_arg(x, STRSXP, -1, "x");
+    ztp_r_arg(name, STRSXP, 1, "name");
+    arg = Rf_translateCharUTF8(STRING_ELT(name, 0));
+    n = XLENGTH(x);
+    out = PROTECT(Rf_allocVector(REALSXP, n));
+    po = REAL(out);
+    ztp_ctx_init(&ctx);
+    for (R_xlen_t i = 0; i < n; i++) {
+        zuf_i128 v, held;
+        if (!ztp_r_integer_get(&ctx, x, i, &v)) {
+            po[i] = NA_REAL;
+            continue;
+        }
+        po[i] = ztp_i128_to_double(v);
+        if (!ztp_i128_from_double(po[i], &held) || zuf_i128_cmp(v, held) != 0) {
+            char digits[ZUF_I128_MAX_CHARS + 1];
+            *zuf_write_i128(digits, v) = '\0';
+            ztp_fail(&ctx, ZTP_ERR_RANGE, (size_t)i + 1,
+                     "`%s` is %s, an integer beyond 2^53 that no double equals", arg, digits);
+            ztp_r_raise(&ctx);
+        }
+    }
+    UNPROTECT(1);
+    return out;
 }
 
 SEXP ztp_r_info(void)

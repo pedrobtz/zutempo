@@ -11,7 +11,9 @@
 #'   present), a `duration()` to return as is, or a `difftime`, whose exact
 #'   seconds become seconds and nanoseconds.
 #' @param months,weeks,days,hours,minutes,seconds,milliseconds,microseconds,nanoseconds
-#'   The remaining fields, 0 by default.
+#'   The remaining fields, 0 by default. A 64-bit integer that no double
+#'   equals, possible only beyond 2^53, is a `zutempo_range_error`: split it
+#'   into larger units first.
 #' @param ... Must be empty.
 #' @param x,y `duration()` values or strings, for `duration_compare()`.
 #' @param relative_to A `plain_date()`, `plain_date_time()`,
