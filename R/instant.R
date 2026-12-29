@@ -14,7 +14,8 @@
 #'   `instant_from_epoch_milliseconds()`, integral milliseconds since the
 #'   epoch; for
 #'   `instant_from_epoch_nanoseconds()`, integral nanoseconds as numbers
-#'   exact in a double or as decimal strings.
+#'   exact in a double, as decimal strings, or as an `int128`, `int64`,
+#'   `uint128` or `uint64` of the zuint package, which are read exactly.
 #' @param y An `instant()` or a string, for `instant_compare()`.
 #' @return An `instant()` vector; `instant_compare()` returns an integer
 #'   vector of -1, 0 and 1.
@@ -24,6 +25,10 @@
 #' instant_from_epoch_milliseconds(0)
 #' instant_from_epoch_nanoseconds("8640000000000000000000")
 #' epoch_nanoseconds(instant("+275760-09-13T00:00Z"))
+#' if (requireNamespace("zuint", quietly = TRUE)) {
+#'   ns <- epoch_nanoseconds(instant("2026-01-31T12:30Z"), type = "int128")
+#'   instant_from_epoch_nanoseconds(ns + 1)
+#' }
 #' instant_compare("1969-12-31T23:59:59Z", "1970-01-01T00:00Z")
 #' @eval ztp_doc_members("Instant")
 #' @export
@@ -71,10 +76,31 @@ instant_from_epoch_milliseconds <- function(x) {
 #' @rdname instant
 #' @export
 instant_from_epoch_nanoseconds <- function(x) {
-  if (!is.character(x)) {
+  if (inherits(x, ztp_zuint_classes)) {
+    x <- ztp_zuint_text(x)
+  } else if (!is.character(x)) {
     x <- ztp_as_field(x, "x")
   }
   new_instant(.Call(C_ztp_r_instant_from_epoch_ns, x))
+}
+
+# The integers of zuint, a suggested package (design 6.9). They pass as
+# decimal text through zuint's own functions: their storage is the bits of
+# the integers in doubles, and as.double() would round them.
+ztp_zuint_classes <- c("zu_int64", "zu_uint64", "zu_int128", "zu_uint128")
+
+ztp_has_zuint <- function() requireNamespace("zuint", quietly = TRUE)
+
+# as.character() finds zuint's methods only once zuint is loaded, which it
+# need not be for a vector read from a file.
+ztp_zuint_text <- function(x) {
+  if (!ztp_has_zuint()) {
+    stop_zutempo(
+      sprintf("reading a <%s> needs the zuint package", class(x)[1L]),
+      kind = "type"
+    )
+  }
+  as.character(x)
 }
 
 ztp_as_instant <- function(x) {
@@ -111,8 +137,19 @@ epoch_nanoseconds.default <- function(x, ...) {
 }
 #' @rdname temporal_fields
 #' @export
-epoch_nanoseconds.zutempo_instant <- function(x, ...) {
-  .Call(C_ztp_r_instant_epoch_ns_string, unclass(x))
+epoch_nanoseconds.zutempo_instant <- function(x, ..., type = "character") {
+  # Without this check a misspelt `type` would return text.
+  ztp_check_dots_empty(...)
+  int128 <- ztp_match_option(type, c("character", "int128"), "type") == 2L
+  if (int128 && !ztp_has_zuint()) {
+    stop_zutempo(
+      "`type = \"int128\"` needs the zuint package",
+      kind = "type",
+      option = "type"
+    )
+  }
+  ns <- .Call(C_ztp_r_instant_epoch_ns_string, unclass(x))
+  if (int128) zuint::int128(ns) else ns
 }
 
 #' @rdname temporal_equals

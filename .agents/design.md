@@ -11,8 +11,8 @@
   and r-universe has no package of that name; `tempo` is unusable because
   CRAN has `TEMPO` 0.1.0, published 2026-10-02). `LinkingTo: zufast
   (>= 0.1.1)`, build time only; `Suggests: zuint` (RFC 0009) for exact
-  epoch nanoseconds, `vctrs` and `pillar` registered lazily. Vendors
-  nothing. Its own code is MIT.
+  epoch nanoseconds on request (§6.9), `vctrs` and `pillar` registered
+  lazily. Vendors nothing. Its own code is MIT.
 - **Source:** the Temporal specification at `tc39.es/proposal-temporal`
   as of 2026-10-14 (downloaded and searched: `ISODateWithinLimits`,
   `IsValidDuration`, `nsMaxInstant`, `TimeZoneEquals`, the
@@ -192,8 +192,9 @@ each result checkable against the reference implementations (§11).
   permanent non-goal, so time zones stay out of `zufast` and are
   `zutempo`'s.
 - **`zuint`** (RFC 0009, as revised on 2026-10-14): `Suggests` only.
-  `epoch_nanoseconds()` returns a `zuint` `int128` when `zuint` is
-  installed (§6.9). No R value of `zutempo` is a `zuint` vector (§4.1).
+  `epoch_nanoseconds()` returns decimal text, and a `zuint` `int128` when
+  asked with `type = "int128"` (§6.9: a proposal, and what 0.1.0 does). No
+  R value of `zutempo` is a `zuint` vector (§4.1).
   `zuint` and `zutempo` share `zufast/wide.h`, so neither depends on the
   other for arithmetic, and `zutempo` never waits for `zuint`.
 - **Readers** (`zucbor`, `zuyaml`, `zucsv`): candidate consumers of the C
@@ -428,8 +429,8 @@ temporal_round(duration(hours = 25), largest_unit = "day", relative_to = x)
 #> P1DT2H
 plain_date("2026-01-31") |> temporal_add(duration(months = 1))
 #> 2026-02-28
-epoch_nanoseconds(instant("+275760-09-13T00:00Z"))   # zuint::int128 if installed
-#> 8640000000000000000000
+epoch_nanoseconds(instant("+275760-09-13T00:00Z"))   # text; zuint's int128 on request (§6.9)
+#> [1] "8640000000000000000000"
 ```
 
 Consequences:
@@ -529,9 +530,8 @@ These are the only differences from the specification. The first four are
 forced by R:
 
 - **`epochNanoseconds`** is a BigInt in JavaScript. `epoch_nanoseconds()`
-  returns a `zuint::int128` when `zuint` is installed and a decimal string
-  otherwise; `epoch_milliseconds()` is a double and exact, since
-  8.64 × 10¹⁵ < 2⁵³.
+  returns decimal strings, or a `zuint` `int128` when asked (below);
+  `epoch_milliseconds()` is a double and exact, since 8.64 × 10¹⁵ < 2⁵³.
 - **Option bags** become named arguments. JavaScript's property-read
   order and type coercion (a large share of test262) have no R
   counterpart.
@@ -543,6 +543,27 @@ The last two are choices this RFC makes:
 - **Missing values** (§6.8): `NA` has no JavaScript counterpart.
 - **Duration operators** (§6.5): `==`, `<` and `sort()` exist in R, where
   Temporal's `valueOf()` throws.
+
+**Epoch nanoseconds and `zuint`.** This RFC first said that the result is an
+`int128` whenever `zuint` is installed.
+
+- *What 0.1.0 does:* it returns decimal strings always, and knows nothing of
+  `zuint`, which did not exist (maintainer, 2026-10-15).
+- *Proposed 2026-12-29, awaiting the maintainer*
+  ([#182](https://github.com/pedrobtz/zutempo/issues/182)):
+  `epoch_nanoseconds(x, type = "int128")` asks for an `int128`, and the
+  default stays `"character"`. A script then returns the same type on every
+  machine, as with `int64 = "zuint"` in `zuffi` and `times = "zutempo"` in
+  `zuray`. Without `zuint` it is a `zutempo_type_error`, never text.
+- `instant_from_epoch_nanoseconds()` reads `zuint`'s four integer types
+  exactly, so the round trip works. A value out of range, `uint128` beyond
+  `int128` included, is a `zutempo_range_error`.
+- Values pass as decimal text, through `zuint::int128()` and `zuint`'s
+  `as.character()` method. So `zutempo` does not know `zuint`'s storage, and
+  no bits are reinterpreted (§4.1). `zuint`'s C interface has no function
+  that makes a vector, and would need `LinkingTo`, a hard dependency.
+- An instant needs 74 bits, so `int64` is not offered: it ends in 2262.
+- `NA` is `NA` both ways, and names are dropped, as for text.
 
 ### 6.10 Conversions with base R
 
@@ -830,7 +851,7 @@ exactly is not taken.
 | D7 | Calendars | ISO 8601 only |
 | D8 | R names | Temporal's, in snake case (§5) |
 | D9 | Licence | MIT |
-| D10 | `zuint` | `Suggests` only, for `epoch_nanoseconds()` |
+| D10 | `zuint` | `Suggests` only, for `epoch_nanoseconds()`. 0.1.0 returns text and does not use it. Proposed, awaiting the maintainer: on request, `type = "int128"` (§6.9) |
 | D11 | Name | `zutempo`: short and unused, with "Temporal" in the Title field; `tempo` is unusable because CRAN has `TEMPO` |
 
 ## 17. Open questions

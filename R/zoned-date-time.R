@@ -515,8 +515,12 @@ epoch_milliseconds.zutempo_zoned_date_time <- function(x, ...) {
 
 #' @rdname temporal_fields
 #' @export
-epoch_nanoseconds.zutempo_zoned_date_time <- function(x, ...) {
-  epoch_nanoseconds(temporal_to_instant(x))
+epoch_nanoseconds.zutempo_zoned_date_time <- function(
+  x,
+  ...,
+  type = "character"
+) {
+  epoch_nanoseconds(temporal_to_instant(x), ..., type = type)
 }
 
 #' @rdname temporal_fields

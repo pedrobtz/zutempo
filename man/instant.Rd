@@ -23,7 +23,8 @@ instant_compare(x, y)
 \code{instant_from_epoch_milliseconds()}, integral milliseconds since the
 epoch; for
 \code{instant_from_epoch_nanoseconds()}, integral nanoseconds as numbers
-exact in a double or as decimal strings.}
+exact in a double, as decimal strings, or as an \code{int128}, \code{int64},
+\code{uint128} or \code{uint64} of the zuint package, which are read exactly.}
 
 \item{y}{An \code{instant()} or a string, for \code{instant_compare()}.}
 }
@@ -71,5 +72,9 @@ instant("2026-01-31T12:30+05:30")
 instant_from_epoch_milliseconds(0)
 instant_from_epoch_nanoseconds("8640000000000000000000")
 epoch_nanoseconds(instant("+275760-09-13T00:00Z"))
+if (requireNamespace("zuint", quietly = TRUE)) {
+  ns <- epoch_nanoseconds(instant("2026-01-31T12:30Z"), type = "int128")
+  instant_from_epoch_nanoseconds(ns + 1)
+}
 instant_compare("1969-12-31T23:59:59Z", "1970-01-01T00:00Z")
 }
