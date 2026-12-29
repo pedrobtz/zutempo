@@ -1,5 +1,13 @@
 # zutempo (development version)
 
+* `epoch_nanoseconds()` has a `type` argument. `type = "int128"` returns an
+  `int128` vector of the zuint package, which sorts and computes as numbers.
+  The default is still decimal strings, whether zuint is installed or not.
+  An argument it does not know is now an error; it was ignored (#182).
+* `instant_from_epoch_nanoseconds()` reads zuint's `int64`, `uint64`,
+  `int128` and `uint128` exactly. It rounded them to a double or, with zuint
+  not loaded, read an `int64` `NA` as 1970 (#182).
+
 # zutempo 0.1.0
 
 * Initial CRAN release.

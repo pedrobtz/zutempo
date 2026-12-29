@@ -85,6 +85,7 @@ One row per boundary the package crosses. An oracle knows the answer:
 | RFC 9557 and duration strings, hostile input against a reference | the fuzz corpora replayed through temporal-polyfill, accept or reject and the result string compared | gap #140 |
 | Epoch nanoseconds decimal string, decoding | known answers at ±8.64e21 and ±1; test262's BigInt constructors up to 2^128 | tests/testthat/test-instant.R, tests/testthat/test-test262.R |
 | Epoch nanoseconds, encoding | `epochNanoseconds` in the polyfill results | tests/testthat/test-oracle-instant.R, tests/testthat/test-oracle-zoned-date-time.R |
+| Epoch nanoseconds as zuint's integers, both ways | the integer computed by zuint's arithmetic, not from text: either side of 2^63 and 2^64 and at both ends of the range, and 500 random instants from their stored seconds and nanoseconds; round trip | tests/testthat/test-zuint.R |
 | TZif, fat, decoding | `zdump`'s transitions for 22 zones from pinned tzdata (`tzdata/transitions.tsv`), at every transition, and the offsets after the last one | tests/testthat/test-tz.R |
 | TZif, slim, decoding | the same `zdump` table on the slim fixtures; R's own slim database | tests/testthat/test-tz.R |
 | POSIX TZ footer rules, decoding | known values for every rule form, version 3 hours included; explicit transitions then the footer against `zdump` | tests/testthat/test-tz.R, tests/testthat/test-tzif-reader.R |

@@ -28,9 +28,13 @@ Suggests:
     testthat (>= 3.0.0),
     vctrs,
     withr,
+    zuint,
     zujson
 LinkingTo: 
     zufast (>= 0.1.1)
+Remotes: 
+    pedrobtz/zuint
+Additional_repositories: https://pedrobtz.r-universe.dev
 Config/testthat/edition: 3
 Encoding: UTF-8
 Language: en-GB

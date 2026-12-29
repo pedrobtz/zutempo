@@ -506,11 +506,11 @@ epoch_nanoseconds(x, ...)
 
 \method{epoch_nanoseconds}{default}(x, ...)
 
-\method{epoch_nanoseconds}{zutempo_instant}(x, ...)
+\method{epoch_nanoseconds}{zutempo_instant}(x, ..., type = "character")
 
 \method{epoch_milliseconds}{zutempo_zoned_date_time}(x, ...)
 
-\method{epoch_nanoseconds}{zutempo_zoned_date_time}(x, ...)
+\method{epoch_nanoseconds}{zutempo_zoned_date_time}(x, ..., type = "character")
 
 offset_nanoseconds(x, ...)
 
@@ -540,12 +540,19 @@ hours_in_day(x, ...)
 \item{x}{A zutempo value.}
 
 \item{...}{Passed on by the default method to the function it masks.}
+
+\item{type}{For \code{epoch_nanoseconds()}, the type of the result:
+\code{"character"} (the default) for decimal strings, or \code{"int128"} for an
+\code{int128} vector of the zuint package, which sorts and computes as
+numbers. Without zuint, \code{"int128"} is a \code{zutempo_type_error}. The type
+never depends on whether zuint is installed.}
 }
 \value{
 A vector of the length of \code{x}, with \code{NA} where \code{x} is \code{NA}:
 \itemize{
 \item character for \code{calendar_id()}, \code{era()}, \code{month_code()}, \code{offset()},
-\code{time_zone_id()} and \code{epoch_nanoseconds()};
+\code{time_zone_id()} and \code{epoch_nanoseconds()}, unless its \code{type} is
+\code{"int128"};
 \item logical for \code{in_leap_year()} and \code{blank()};
 \item double for \code{epoch_milliseconds()}, \code{offset_nanoseconds()},
 \code{hours_in_day()} and the duration fields, \code{years()} to
@@ -594,7 +601,8 @@ calendar.
 \item \code{epoch_milliseconds()}: \code{epochMilliseconds}, the milliseconds since
 1970-01-01T00:00Z, floored.
 \item \code{epoch_nanoseconds()}: \code{epochNanoseconds}, the nanoseconds since
-1970-01-01T00:00Z, as decimal strings: they do not fit in a double.
+1970-01-01T00:00Z, as decimal strings or as zuint's \code{int128}: they do
+not fit in a double.
 \item \code{offset_nanoseconds()}: \code{offsetNanoseconds}, the zone's UTC offset.
 \item \code{offset()}: \code{offset}, the UTC offset as \code{"+HH:MM"}, with seconds if
 it has them.

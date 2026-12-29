@@ -992,7 +992,11 @@ knows base R finds the way in.
   R 4.3 for mixing with base types; deferred because `Depends: R (>= 4.1)`
   and because the functions exist.
 - **`zuint` integration** of `epoch_nanoseconds()` (§6.9, D10), if
-  `zuint` is not on CRAN when stage 10 runs (open question 2).
+  `zuint` is not on CRAN when stage 10 runs (open question 2). `zuint` 0.1.0
+  is on r-universe since December 2026 and not on CRAN. A proposal awaits
+  the maintainer in [#182](https://github.com/pedrobtz/zutempo/issues/182).
+  Before a CRAN submission, `Remotes:` goes, and `zuint` must be on CRAN or
+  stay in `Additional_repositories`, which `R CMD check` notes.
 - **Non-ISO calendars** (D7), `toLocaleString` and custom time zones
   (§2): ECMA-402 territory, each needing an RFC of its own.
 - **A plain R-devel runner leg** as insurance against a stale container
